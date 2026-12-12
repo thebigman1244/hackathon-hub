@@ -1,0 +1,5 @@
+{
+  "native_usage_source": "Use the counter source and state whether cached input is included",
+  "cache_condition": "cold",
+  "ponytail_observed": "Set this after checking the native session"
+}

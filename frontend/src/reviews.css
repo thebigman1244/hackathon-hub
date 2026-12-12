@@ -1,0 +1,11 @@
+.review-queue { display: grid; gap: 1rem; align-items: start; grid-template-columns: minmax(0,1fr); }
+.review-item { display: grid; width: 100%; text-align: left; padding: .7rem 1rem; color: var(--muted); background: transparent; border: none; border-bottom: 1px solid var(--rule); font-size: .875rem; overflow-wrap: anywhere; }
+.review-item strong { color: var(--ink); font-size: 1rem; }
+.review-item:hover { background: var(--soft); }
+.review-item[aria-current=true] { background: var(--pine-wash); box-shadow: inset 3px 0 var(--pine); }
+.review-entry { padding-top: .8rem; border-top: 1px solid var(--rule); }
+.review-excerpt { background: var(--soft); padding: .875rem; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; font-size: .875rem; max-height: 28rem; }
+@media (min-width: 70rem) {
+  .review-queue { grid-template-columns: minmax(16rem, 30%) minmax(0,1fr); }
+  .review-queue > section:first-child { max-height: 75vh; overflow: auto; }
+}

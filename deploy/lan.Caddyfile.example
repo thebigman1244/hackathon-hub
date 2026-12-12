@@ -1,0 +1,9 @@
+# Replace with the MacBook's reserved LAN address on the team network.
+# Provide private DNS for this name even without internet.
+https://lan-hub.example.org {
+    bind 192.168.8.10
+    tls /absolute/private/lan-fullchain.pem /absolute/private/lan-key.pem
+    reverse_proxy 127.0.0.1:8000 {
+        flush_interval -1
+    }
+}

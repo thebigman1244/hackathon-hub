@@ -1,0 +1,15 @@
+.companion-shell {
+  width: min(52rem, 100%);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2.75rem);
+  display: grid;
+  gap: 1rem;
+}
+.companion-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; }
+.companion-panel { display: grid; gap: .8rem; padding: 1rem; }
+.companion-panel > .button { justify-self: start; }
+.companion-panel .form-grid { row-gap: .75rem; }
+.companion-note { max-width: 66ch; font-size: .875rem; }
+.companion-limits { border-top: 1px solid var(--rule); margin-block: .5rem; }
+.companion-limits legend { font-weight: 700; padding-inline-end: .55rem; }
+.companion-limits .form-grid { padding-top: .65rem; }

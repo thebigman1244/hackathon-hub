@@ -1,0 +1,79 @@
+.setup { container-type: inline-size; }
+.setup-offer, .setup-create, .setup-footer, .setup-record, .setup-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1rem;
+  flex-wrap: wrap;
+}
+.setup-offer {
+  padding: .9rem 1rem;
+  background: var(--pine-wash);
+  border-inline-start: 3px solid var(--pine);
+  font-size: .925rem;
+}
+.setup-pad { padding: 1rem; min-width: 0; }
+.setup-create { justify-content: start; align-items: end; }
+.setup-create label { flex: 1 1 15rem; max-width: 26rem; }
+.setup progress { accent-color: var(--success); height: .65rem; max-width: 100%; }
+.setup-layout { display: grid; grid-template-columns: 13.25rem minmax(0, 1fr); }
+.setup-steps {
+  padding: .65rem 0;
+  border-inline-end: 1px solid var(--rule);
+  background: var(--paper);
+}
+.setup-steps button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .7rem;
+  padding: .8rem;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: none;
+  font-size: .875rem;
+  text-align: start;
+  font-weight: 600;
+  color: var(--muted);
+}
+.setup-steps button span { font: .78rem ui-monospace, monospace; }
+.setup-steps button:not(:disabled):hover { background: var(--soft); color: var(--ink); }
+.setup-steps button[aria-current] {
+  border-color: var(--pine);
+  background: var(--pine-wash);
+  color: var(--pine);
+  cursor: default;
+}
+.setup .stack { align-content: start; }
+.setup :is(.setup-option, .setup-result) { align-items: start; }
+.setup-option { padding: .75rem 0; border-bottom: 1px solid var(--rule); }
+.setup-option input { margin-top: .12rem; }
+.setup-option small, .setup-record small, .setup-result small { display: block; margin-top: .1rem; color: var(--muted); font-size: .855rem; font-weight: 400; }
+.setup-pair, .setup-command { background: var(--soft); padding: .8rem; border-radius: 4px; }
+.setup-command pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .855rem; margin-bottom: .4rem; }
+.setup-command .button-row { font-size: .855rem; }
+.setup-pair code { display: block; font-size: 1.15rem; padding: .4rem 0; }
+.setup-footer { border-top: 1px solid var(--rule); padding-top: .9rem; }
+.setup-band { background: var(--paper); font-size: .85rem; padding: .6rem 1rem; }
+.setup-record, .setup-result { padding: .8rem 1rem; font-size: .9rem; }
+.setup-record + .setup-record, .setup-result + .setup-result { border-top: 1px solid var(--rule); }
+.setup-result > :first-child, .setup-record > :first-child { flex: 1 1 17rem; }
+.setup-result > :last-child { text-align: end; }
+.setup-result p { margin-top: .35rem; }
+.setup details > * + * { margin-block-start: .7rem; }
+@container (max-width: 48rem) {
+  .setup-layout { grid-template-columns: minmax(0, 1fr); }
+  .setup-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.2rem), 1fr));
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .setup-steps button { font-size: .8rem; gap: .35rem; padding: .6rem .4rem; min-height: 2.75rem; }
+}
+@container (max-width: 26rem) {
+  .setup-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setup-result > :last-child { text-align: start; }
+  .setup .form-grid { grid-template-columns: minmax(0, 1fr); }
+}

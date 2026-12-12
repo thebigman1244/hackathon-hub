@@ -1,0 +1,1 @@
+Fix the dispatch cursor regression in task.py. first_ready(tasks, cursor) should inspect the current cursor before advancing. Return the first ready task's ID at or after the cursor, or None for an empty range. Do not reorder the queue or mutate the input. Keep the function signature and avoid additional dependencies.

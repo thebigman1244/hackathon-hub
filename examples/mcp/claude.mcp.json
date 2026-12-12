@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hackathon_hub": {
+      "type": "http",
+      "url": "${HACKATHON_MCP_URL}",
+      "headers": {
+        "Authorization": "Bearer ${HACKATHON_MCP_TOKEN}"
+      }
+    }
+  }
+}

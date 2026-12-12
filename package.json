@@ -1,0 +1,7 @@
+{
+  "name": "hackathon-hub-deployment",
+  "private": true,
+  "devDependencies": {
+    "railway": "3.22.0"
+  }
+}

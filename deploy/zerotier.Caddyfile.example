@@ -1,0 +1,9 @@
+# Only the MacBook's assigned ZeroTier address. Private DNS for authorized peers.
+# If serving both local paths, import this and lan.Caddyfile.example in one Caddyfile.
+https://overlay-hub.example.org {
+    bind 10.147.17.2
+    tls /absolute/private/overlay-fullchain.pem /absolute/private/overlay-key.pem
+    reverse_proxy 127.0.0.1:8000 {
+        flush_interval -1
+    }
+}

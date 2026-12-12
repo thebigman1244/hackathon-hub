@@ -1,0 +1,6 @@
+.work-board { display: grid; gap: .875rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); align-items: start; }
+.work-lane { min-width: 0; background: var(--soft); padding: .75rem; border-radius: .5rem; display: grid; gap: .5rem; }
+.work-lane h2 { display: flex; align-items: center; justify-content: space-between; font-size: .9rem; color: var(--muted); }
+.work-item { display: grid; gap: .35rem; width: 100%; text-align: left; color: var(--muted); background: var(--sheet); border: 1px solid var(--rule); border-radius: .35rem; font-size: .85rem; padding: .8rem; overflow-wrap: anywhere; }
+.work-item strong { color: var(--ink); font-size: .96rem; }
+.work-item:hover, .button[aria-pressed="true"] { border-color: var(--pine); background: var(--pine-wash); color: var(--pine); }

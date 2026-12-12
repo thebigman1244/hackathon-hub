@@ -1,0 +1,3 @@
+[mcp_servers.hackathon_hub]
+url = "https://your-hub.example/mcp"
+bearer_token_env_var = "HACKATHON_MCP_TOKEN"

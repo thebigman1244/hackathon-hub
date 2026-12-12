@@ -1,0 +1,9 @@
+# Locally managed connector on the same host as the selected coordinator.
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+ingress:
+  - hostname: hub.example.org
+    service: http://127.0.0.1:8000
+    originRequest:
+      httpHostHeader: hub.example.org
+  - service: http_status:404
