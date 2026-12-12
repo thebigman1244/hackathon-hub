@@ -1,0 +1,383 @@
+[
+  {
+    "id": "judge-path",
+    "title": "Choose a demo path",
+    "category": "Hackathon",
+    "tags": [
+      "kickoff",
+      "demo path",
+      "scope cut",
+      "scope reduction",
+      "pitch idea"
+    ],
+    "when": "Choose one outcome under a fixed deadline, especially when several ideas compete.",
+    "dependencies": [
+      "Event rules and judging criteria"
+    ],
+    "steps": [
+      "Name one user, their obstacle, and the observable improvement in a single sentence.",
+      "Sketch three frames showing input, an actual transformation and the resulting decision. Put the highest-risk interaction first in a spike.",
+      "Assign each must-have a time budget and an explicit cut trigger. Drop features whose removal leaves the three frames intact."
+    ],
+    "checks": [
+      "Have a teammate repeat the value after hearing the story once.",
+      "State which part must use a real service and what can be honestly labeled sample data."
+    ],
+    "avoid": [
+      "Counting screens or model calls as evidence of impact."
+    ]
+  },
+  {
+    "id": "vertical-slice",
+    "title": "Divide features across branches",
+    "category": "Hackathon",
+    "tags": [
+      "vertical slice",
+      "parallel feature",
+      "parallel development",
+      "feature slice"
+    ],
+    "when": "Split a demo into independently testable outcomes that cross UI, service and persistence boundaries.",
+    "dependencies": [
+      "Agreed task list and source tree"
+    ],
+    "steps": [
+      "Name a visible outcome for each slice and one editing owner. Reserve shared bootstrap, design tokens, migrations and lockfile changes for a specific integration task.",
+      "List literal paths and a branch on each task. Separate dependencies required to begin from integration checks that can use a fixture.",
+      "Align on a versioned input and response example. Keep unrelated slices runnable behind an explicit toggle."
+    ],
+    "checks": [
+      "Run each slice against its example, then one combined path against real data.",
+      "Compare scope claims and Git diffs, including generated files."
+    ],
+    "avoid": [
+      "Assigning each developer a separate version of the same root router or schema."
+    ]
+  },
+  {
+    "id": "contract-first",
+    "title": "Align producers and consumers",
+    "category": "Hackathon",
+    "tags": [
+      "contract test",
+      "api contract",
+      "contract fixture",
+      "interface version",
+      "schema drift"
+    ],
+    "when": "Unblock parallel implementation across an interface or coordinate a breaking change.",
+    "dependencies": [
+      "Identified producer, consumer and contract owner"
+    ],
+    "steps": [
+      "Publish a minimal valid example, one empty result and one failure with status and machine-readable code. Specify units, timezone, nullability and ordering.",
+      "Pin affected tasks to this version. Add consumer parsing tests against the example and producer serialization tests against the same expectations.",
+      "When changing shape, publish a new version and migration window. Notify affected owners and test both sides before removing the old path."
+    ],
+    "checks": [
+      "Verify omitted versus null fields, unknown fields and stale version behavior.",
+      "Confirm the final demo uses the real producer."
+    ],
+    "avoid": [
+      "Silently replacing a fixture that other branches still rely on."
+    ]
+  },
+  {
+    "id": "branch-handoff",
+    "title": "Transfer an editing claim",
+    "category": "Hackathon",
+    "tags": [
+      "reassign",
+      "handoff",
+      "transfer task",
+      "worktree",
+      "checkpoint"
+    ],
+    "when": "Move unfinished work to a different developer without discarding edits.",
+    "dependencies": [
+      "Task revision and authorized Git workspace"
+    ],
+    "steps": [
+      "Stop both editors. Read status, base revision, changed paths and untracked files. Record a reachable commit or an approved snapshot with a digest and its limits.",
+      "Send DONE, CHANGED, BLOCKED, NEED and NEXT to the receiving owner. Include the exact unfinished case and test command.",
+      "Have the lead confirm the new owner and reason. Release the old claim and verify the recipient can reproduce the checkpoint before resuming."
+    ],
+    "checks": [
+      "Compare branch tip or snapshot hash at both ends.",
+      "Check the previous runner has stopped and only one owner edits each path."
+    ],
+    "avoid": [
+      "Resetting a dirty checkout or copying an entire home directory to recover a patch."
+    ]
+  },
+  {
+    "id": "independent-review",
+    "title": "Review an immutable handoff",
+    "category": "Hackathon",
+    "tags": [
+      "independent review",
+      "code review",
+      "review diff",
+      "review pr",
+      "architecture review"
+    ],
+    "when": "Review a completed revision or a risky architectural boundary.",
+    "dependencies": [
+      "Exact commit, base, acceptance criteria and a reviewer independent of the author"
+    ],
+    "steps": [
+      "Read the base-to-head diff including migrations and removed checks. Trace the highest-risk input across validation, authorization, persistence and visible state.",
+      "Map each acceptance criterion to evidence. Reproduce a boundary case outside the author's examples. Separate missing coverage from observed breakage.",
+      "For each finding give path, line, severity, reproduction, impact and smallest correction. Route the decision to the assigned human."
+    ],
+    "checks": [
+      "Compare the reviewed SHA with current head and check for changed contracts.",
+      "Request fresh evidence after any material revision."
+    ],
+    "avoid": [
+      "Treating an advisory model response as approval or permission to merge."
+    ]
+  },
+  {
+    "id": "release-owner",
+    "title": "Integrate one reviewed revision",
+    "category": "Hackathon",
+    "tags": [
+      "merge owner",
+      "merge queue",
+      "merge conflict",
+      "release decision",
+      "integrate branch"
+    ],
+    "when": "Stage a reviewed task for a designated human merge owner.",
+    "dependencies": [
+      "Clean integration workspace and confirmed release owner and backup"
+    ],
+    "steps": [
+      "Check the approved revision, review freshness, target branch protections, dependency revisions and rollback point. Route the author's own change to an independent human.",
+      "Integrate one coherent change on an isolated candidate branch. Resolve overlapping edits with both authors and re-review conflict resolutions.",
+      "Run contract checks and the deployed demo path. Record candidate SHA, checks, reviewer, release owner and disposition."
+    ],
+    "checks": [
+      "Compare candidate tree with approved scope, exercise prior and new clients, and verify the rollback artifact exists."
+    ],
+    "avoid": [
+      "Automatically merging, force-pushing or deploying because checks passed."
+    ]
+  },
+  {
+    "id": "freeze-triage",
+    "title": "Protect the release candidate",
+    "category": "Hackathon",
+    "tags": [
+      "feature freeze",
+      "emergency fix",
+      "release candidate",
+      "post-freeze"
+    ],
+    "when": "Handle a demo-breaking defect or proposed exception after scope freezes.",
+    "dependencies": [
+      "Frozen plan and known candidate SHA"
+    ],
+    "steps": [
+      "Record a minimal failing action and its effect on the demo. Compare a workaround, disabling the affected feature and a patch.",
+      "Ask the human lead to authorize a bounded exception with task, affected paths, deadline and rollback trigger. Preserve the last candidate.",
+      "Make the smallest fix and obtain independent review. Repeat the failing step and neighboring happy path on the exact new build."
+    ],
+    "checks": [
+      "Check the exception did not widen scope and the published revision matches the verified one.",
+      "Keep the freeze in effect for unrelated work."
+    ],
+    "avoid": [
+      "Reopening all feature work for a single bug."
+    ]
+  },
+  {
+    "id": "offline-reconcile",
+    "title": "Recover offline changes",
+    "category": "Hackathon",
+    "tags": [
+      "offline recovery",
+      "disconnect",
+      "hub outage",
+      "offline mode",
+      "reconnect"
+    ],
+    "when": "Restore coordination after a local network or Hub interruption.",
+    "dependencies": [
+      "Last known project ID, task revision and Git checkpoint"
+    ],
+    "steps": [
+      "Distinguish host failure from route failure. Keep one writer. Work only on an existing ownership claim and matching contract snapshot.",
+      "Record local commit IDs, timestamps, pending handoffs and idempotency keys outside shared secrets. Preserve failed delivery receipts.",
+      "On reconnect verify identity, query changes since the last cursor and compare task revision, ownership and remote commits. Resolve divergence with the lead before sending missing events once."
+    ],
+    "checks": [
+      "Read the delivered message or receipt and confirm the visible branch and task revision.",
+      "Check duplicate events and uncertain provider jobs separately."
+    ],
+    "avoid": [
+      "Treating a timeout as proof a submission or paid request failed."
+    ]
+  },
+  {
+    "id": "quota-handoff",
+    "title": "Handle a quota or provider outage",
+    "category": "Hackathon",
+    "tags": [
+      "rate limit",
+      "quota exhausted",
+      "provider outage",
+      "usage limit",
+      "budget exhausted"
+    ],
+    "when": "Continue productive work when a native account or optional AI service becomes unavailable.",
+    "dependencies": [
+      "Owner-confirmed usage source and task checkpoint"
+    ],
+    "steps": [
+      "Separate native subscription, companion usage and paid API budget. Record only observed limits and reset time in the owner's private panel.",
+      "Stop retries on unknown charges. Save the current branch, failing case and last successful result. Continue deterministic tests or manual work within authorized scope.",
+      "If the deadline cannot wait, have the lead transfer the checkpoint to a consenting available owner. Verify identity before the next native turn."
+    ],
+    "checks": [
+      "Confirm paused work does not auto-start and the recipient has the required permissions."
+    ],
+    "avoid": [
+      "Borrowing credentials, assuming a shared reset time or silently falling back to another paid provider."
+    ]
+  },
+  {
+    "id": "demo-rehearsal",
+    "title": "Rehearse the judge-facing demo",
+    "category": "Hackathon",
+    "tags": [
+      "demo script",
+      "pitch",
+      "demo rehearsal",
+      "presentation",
+      "judge questions"
+    ],
+    "when": "Turn a working product into a timed demonstration with a fallback.",
+    "dependencies": [
+      "Confirmed presentation duration, real build and allowed sample data"
+    ],
+    "steps": [
+      "Allocate time to the user problem, one uninterrupted proof, the implementation choice and limitations. Reserve a buffer for loading and questions.",
+      "Assign speaker, operator and fallback trigger. Start from a cold tab. Practice with the intended display, muted notifications and sanitized accounts.",
+      "Run twice. Cut the least informative action first. Prepare an allowed recording of the same build and label any replay."
+    ],
+    "checks": [
+      "Time the longest run. Verify the audience can see the before and after state and distinguish real, simulated and unavailable parts."
+    ],
+    "avoid": [
+      "Exposing console secrets or relying on a warm cache or an untested venue connection."
+    ]
+  },
+  {
+    "id": "submission-check",
+    "title": "Verify submission artifacts",
+    "category": "Hackathon",
+    "tags": [
+      "submission",
+      "devpost",
+      "judging link",
+      "deadline buffer"
+    ],
+    "when": "Prepare required links and files before a confirmed submission deadline.",
+    "dependencies": [
+      "Organizer rules and authorized account"
+    ],
+    "steps": [
+      "Write down the official timezone, deadline, required fields, permitted AI disclosures and repository visibility. Assign one submitter and one backup.",
+      "Check deployment and video access in an authorized viewer context. Pin the source revision and specify the reproducible startup path.",
+      "Reserve upload time. Have the designated human submit and retain the timestamp and receipt. Reconcile edits against the submitted build."
+    ],
+    "checks": [
+      "Verify every required link from the judging perspective and confirm the receipt matches the intended team."
+    ],
+    "avoid": [
+      "Assuming demo time equals the submission deadline or publishing private source without permission."
+    ]
+  },
+  {
+    "id": "task-resumption",
+    "title": "Resume a cold session",
+    "category": "Hackathon",
+    "tags": [
+      "cold start",
+      "resume task",
+      "recover context",
+      "task resume",
+      "context budget"
+    ],
+    "when": "Recover one work item without replaying unrelated project history.",
+    "dependencies": [
+      "Authenticated Hub task and local workspace"
+    ],
+    "steps": [
+      "Use whoami to verify project. Call task_resume with the task ID. Compare owner, status, latest handoff and branch tip with the local diff.",
+      "Read only changed contract versions and cited notes that affect this step. Use skill_load with the most relevant ID and revision only when useful.",
+      "Read inbox_since from the last durable cursor. Acknowledge after reading. Reproduce the next check before editing."
+    ],
+    "checks": [
+      "Check for stale ownership, pending reviews, freeze state and uncommitted edits. Save a fresh checkpoint after a meaningful change."
+    ],
+    "avoid": [
+      "Loading all chats, vault notes or skill instructions into the prompt."
+    ]
+  },
+  {
+    "id": "blocker-triage",
+    "title": "Escalate a narrow blocker",
+    "category": "Hackathon",
+    "tags": [
+      "stuck",
+      "blocked task",
+      "escalate",
+      "blocker",
+      "reproduction"
+    ],
+    "when": "Escalate after roughly fifteen minutes without useful progress, or immediately for risky blockers.",
+    "dependencies": [
+      "A specific task and observed failure"
+    ],
+    "steps": [
+      "Reduce the failing case to input, expected behavior, actual result and exact revision. List attempted fixes and the evidence that ruled each out.",
+      "Identify one decision or test that would change the next action. Attach a short sanitized excerpt or authorized file reference.",
+      "Send one escalation to an available owner familiar with the affected boundary. Keep unrelated work moving and record any approved scope change."
+    ],
+    "checks": [
+      "Verify delivery and write the resolution back to the task with a regression check."
+    ],
+    "avoid": [
+      "Polling everyone for acknowledgments or attaching full private logs."
+    ]
+  },
+  {
+    "id": "evidence-retrospective",
+    "title": "Preserve reusable lessons",
+    "category": "Hackathon",
+    "tags": [
+      "retrospective",
+      "postmortem",
+      "lessons learned",
+      "vault notes"
+    ],
+    "when": "Convert a resolved incident or final demo into scoped evidence for future work.",
+    "dependencies": [
+      "Source references and reuse authorization"
+    ],
+    "steps": [
+      "Describe the initial symptom, discriminating observation, verified cause and smallest repair. Keep hypotheses and model suggestions labeled separately.",
+      "Link the exact revision, test result and relevant contract. Note license, competition restrictions and environmental assumptions.",
+      "Search for related lessons first. Propose a superseding note with links rather than deleting previous evidence. Share across projects only after permission."
+    ],
+    "checks": [
+      "Check each reference still resolves from its intended audience and document a case where the lesson does not apply."
+    ],
+    "avoid": [
+      "Copying secrets, restricted source or private conversations into shared memory."
+    ]
+  }
+]

@@ -1,0 +1,875 @@
+[
+  {
+    "id": "quality-regression",
+    "title": "Regression-first development",
+    "category": "Quality",
+    "when": "A reported behavior is wrong and the repair needs an executable specification.",
+    "tags": [
+      "regression test",
+      "test driven",
+      "tdd",
+      "red green refactor",
+      "failing test",
+      "test-driven development",
+      "regression testing"
+    ],
+    "dependencies": [
+      "Local test runner",
+      "Known failing example"
+    ],
+    "steps": [
+      "Write the expected result from the acceptance criteria before reading the implementation in detail.",
+      "Choose the narrowest public boundary that reproduces the failure. Keep the original input shape while removing unrelated values.",
+      "Run against the unchanged code and inspect the failure message. Implement one behavior change, rerun the case, then refactor."
+    ],
+    "checks": [
+      "The case fails for the reported reason on the baseline and passes after the fix.",
+      "An adjacent valid input and a boundary case still follow the agreed contract."
+    ],
+    "avoid": [
+      "A missing fixture or import error cannot establish the original bug.",
+      "Avoid assertions about private call order unless ordering is a requirement."
+    ]
+  },
+  {
+    "id": "quality-debug",
+    "title": "Root cause isolation",
+    "category": "Quality",
+    "when": "A reproducible defect crosses modules or its origin is unclear.",
+    "tags": [
+      "root cause",
+      "debugging",
+      "bug triage",
+      "minimal reproduction",
+      "isolate failure",
+      "debug",
+      "troubleshoot",
+      "bug fix",
+      "bug",
+      "troubleshooting",
+      "debugger"
+    ],
+    "dependencies": [
+      "Reproducible case or captured evidence",
+      "Isolated working copy"
+    ],
+    "steps": [
+      "Record exact input, expected outcome, observed outcome and revision. Preserve the earliest error before chasing later failures.",
+      "Trace the last correct value and the first incorrect one across boundaries. Compare the same checkpoints in a passing case.",
+      "Make a prediction that would disprove the leading hypothesis. Vary one input or dependency at a time until the first divergence is explained."
+    ],
+    "checks": [
+      "A minimal example still fails before the repair.",
+      "The proposed cause predicts both failing and passing inputs, and a test protects the boundary."
+    ],
+    "avoid": [
+      "Avoid bundling a dependency upgrade, refactor and fix into one experiment.",
+      "Remove temporary logging, especially values from private requests."
+    ]
+  },
+  {
+    "id": "quality-flaky",
+    "title": "Intermittent test diagnosis",
+    "category": "Quality",
+    "when": "A test passes alone, changes with execution order or fails only on some runs.",
+    "tags": [
+      "flaky test",
+      "intermittent failure",
+      "test isolation",
+      "order dependent",
+      "random seed"
+    ],
+    "dependencies": [
+      "Affected test command",
+      "Failure logs with run context"
+    ],
+    "steps": [
+      "Capture seed, worker count, timezone and prior test names. Replay the same order in a bounded local run.",
+      "Compare an isolated run with a run after likely state-mutating neighbors. Reduce the prefix until the trigger is small.",
+      "Give each case a separate filesystem or data namespace. Replace fixed sleeps with a specific completion condition and a timeout that reports the last state."
+    ],
+    "checks": [
+      "Both the triggering order and its reverse succeed within the declared retry budget.",
+      "Results distinguish the original failure from new errors and include the run count."
+    ],
+    "avoid": [
+      "Never turn a retry into a success assertion.",
+      "Keep the case visible if the trigger remains unknown."
+    ]
+  },
+  {
+    "id": "quality-properties",
+    "title": "Property and invariant testing",
+    "category": "Quality",
+    "when": "Transformations, parsers or state transitions have too many input combinations for hand-picked examples.",
+    "tags": [
+      "property based",
+      "invariant",
+      "round trip",
+      "generative testing",
+      "shrinking"
+    ],
+    "dependencies": [
+      "Pure or resettable operation",
+      "Seeded input generator"
+    ],
+    "steps": [
+      "Choose a property such as conservation of totals, idempotence or round-trip preservation after agreed normalization.",
+      "Generate meaningful edge cases including empty collections, repeated values and limits. Separate valid inputs from intentionally invalid ones.",
+      "Bound input size and runtime. Retain the seed and reduce a failing case to the smallest example that preserves the violation."
+    ],
+    "checks": [
+      "A known broken implementation violates the property.",
+      "The minimized case replays deterministically and becomes a named regression."
+    ],
+    "avoid": [
+      "Two inverse functions can agree on the same mistake. Keep a few independently specified examples."
+    ]
+  },
+  {
+    "id": "quality-contract-tests",
+    "title": "Consumer and provider compatibility",
+    "category": "Quality",
+    "when": "A shared interface changes while consumers and providers evolve separately.",
+    "tags": [
+      "contract test",
+      "consumer driven",
+      "schema compatibility",
+      "api compatibility",
+      "fixture drift",
+      "contract testing"
+    ],
+    "dependencies": [
+      "Versioned interface",
+      "Representative serialized fixtures"
+    ],
+    "steps": [
+      "Map each consumer to the fields, meanings and error cases it actually relies on. Include omitted, null and empty values as distinct fixtures.",
+      "Run the producer serializer against the agreed examples and pass its actual output through the consumer parser.",
+      "Check the previous released consumer against the new output. For breaking changes, identify the coexistence period and the revision that retires the prior format."
+    ],
+    "checks": [
+      "A removed required field or changed unit fails a specific assertion.",
+      "Unknown optional fields behave according to the compatibility policy."
+    ],
+    "avoid": [
+      "Avoid generating expected and actual values with the same serializer."
+    ]
+  },
+  {
+    "id": "quality-integration",
+    "title": "Integration boundaries",
+    "category": "Quality",
+    "when": "A flow spans persistence, application logic and an external service boundary.",
+    "tags": [
+      "integration test",
+      "service integration",
+      "transaction test",
+      "test fixture",
+      "adapter test"
+    ],
+    "dependencies": [
+      "Disposable data store",
+      "Local service substitute"
+    ],
+    "steps": [
+      "Seed a minimal realistic state through supported setup paths. Use the actual application adapter and substitute only the external network boundary.",
+      "Exercise success, rejection and interruption after the first durable write. Inspect both returned data and persistence from a new connection.",
+      "Repeat the same operation identifier to check duplicate handling, then discard only the test namespace."
+    ],
+    "checks": [
+      "A retry yields the documented final state without extra side effects.",
+      "A fresh process can read committed results, and failed operations leave recoverable evidence."
+    ],
+    "avoid": [
+      "Do not direct tests at production services, real payment accounts or user data."
+    ]
+  },
+  {
+    "id": "quality-browser",
+    "title": "Browser journey checks",
+    "category": "Quality",
+    "when": "A critical product flow needs reliable end-to-end coverage through the real UI.",
+    "tags": [
+      "end to end",
+      "e2e",
+      "playwright",
+      "browser test",
+      "user journey",
+      "end-to-end",
+      "browser automation"
+    ],
+    "dependencies": [
+      "Authorized local browser harness",
+      "Isolated account and test data"
+    ],
+    "steps": [
+      "Name the user-visible outcome and start each case from a known state. Prefer controls located by accessible name and role.",
+      "Perform the shortest complete journey, then reload or reopen in a fresh context to distinguish durable success from optimistic UI.",
+      "Run one rejection path and one recovery. Keep a sanitized failure trace with the relevant request status and last visible state."
+    ],
+    "checks": [
+      "The journey succeeds through visible controls, with a durable assertion after reload.",
+      "A rejected operation offers a usable retry and cannot create a duplicate."
+    ],
+    "avoid": [
+      "Avoid brittle positional selectors, arbitrary sleeps and traces containing login secrets."
+    ]
+  },
+  {
+    "id": "quality-races",
+    "title": "Concurrent updates and race diagnosis",
+    "category": "Quality",
+    "when": "Two actions can read the same version or complete in an unexpected order.",
+    "tags": [
+      "race condition",
+      "concurrent update",
+      "lost update",
+      "stale write",
+      "duplicate submission"
+    ],
+    "dependencies": [
+      "Two isolated clients",
+      "Controllable synchronization point"
+    ],
+    "steps": [
+      "State the invariant and identify the operation that must be indivisible.",
+      "Arrange both clients to observe the same initial revision, then release their writes in each order. Use a barrier or deferred response instead of timing guesses.",
+      "Protect the state transition at its authoritative boundary. Define how the losing client learns the current revision and retries safely."
+    ],
+    "checks": [
+      "The final state contains only permitted changes and exactly the intended number of side effects.",
+      "Late responses cannot overwrite a newer visible result."
+    ],
+    "avoid": [
+      "Disabling a button in one client cannot protect a shared record from another writer."
+    ]
+  },
+  {
+    "id": "quality-latency",
+    "title": "Latency profiling",
+    "category": "Quality",
+    "when": "User-visible work feels slow and the expensive stage is unknown.",
+    "tags": [
+      "latency",
+      "slow request",
+      "performance profiling",
+      "bottleneck",
+      "response time",
+      "latency profiling",
+      "profile performance"
+    ],
+    "dependencies": [
+      "Fixed representative workload",
+      "Monotonic timing or profiler"
+    ],
+    "steps": [
+      "Measure from user action to usable result. Give one operation a correlation ID and split queueing, computation, transport and rendering.",
+      "Compare warm and cold runs separately. Inspect a slow trace alongside a typical trace and identify stages on the critical path.",
+      "Change one bottleneck, replay identical inputs and compare output correctness, timings and resource cost."
+    ],
+    "checks": [
+      "The comparison includes revision, workload size, run count and observed spread.",
+      "An improvement in one stage corresponds to an improvement in the user-visible result."
+    ],
+    "avoid": [
+      "Do not sum overlapping spans or infer tail latency from a handful of runs."
+    ]
+  },
+  {
+    "id": "quality-memory",
+    "title": "Memory growth investigation",
+    "category": "Quality",
+    "when": "A process grows during repeated navigation, imports or background work.",
+    "tags": [
+      "memory leak",
+      "heap growth",
+      "retained objects",
+      "out of memory",
+      "heap snapshot"
+    ],
+    "dependencies": [
+      "Local memory profiler",
+      "Repeatable bounded workload"
+    ],
+    "steps": [
+      "Warm the process and record a baseline after work settles. Repeat a single action and its cleanup a small fixed number of times.",
+      "Compare retained objects after identical idle intervals. Follow one growing object group to the owner holding references, including listeners and subscriptions.",
+      "Release resources on completion, cancellation and exceptions. Bound any intentional cache and repeat the same cycle."
+    ],
+    "checks": [
+      "Retained objects and open resources settle within an explained range.",
+      "Canceling midway releases the same resources as normal completion."
+    ],
+    "avoid": [
+      "Resident memory alone does not identify a leak. Keep heap contents private."
+    ]
+  },
+  {
+    "id": "quality-render",
+    "title": "Rendering and interaction performance",
+    "category": "Quality",
+    "when": "Typing, scrolling or resizing causes sluggish visual updates.",
+    "tags": [
+      "render performance",
+      "scroll jank",
+      "long task",
+      "slow typing",
+      "interaction latency"
+    ],
+    "dependencies": [
+      "Browser performance timeline",
+      "Representative content volume"
+    ],
+    "steps": [
+      "Record a single interaction on a realistic document. Identify the first long gap before the next visible update.",
+      "Separate script execution, style recalculation, layout and paint. Batch geometry reads before writes and limit work to the changed region.",
+      "Defer nonessential work and cancel stale requests. For large lists preserve focused items and scroll position when reducing rendered content."
+    ],
+    "checks": [
+      "A second trace shows the revised critical path for the same interaction.",
+      "Fast repeated input produces the correct final result and focus remains stable."
+    ],
+    "avoid": [
+      "Avoid memoizing every value before locating the bottleneck or hiding delay behind a spinner."
+    ]
+  },
+  {
+    "id": "quality-visual",
+    "title": "Visual regression review",
+    "category": "Quality",
+    "when": "A change may shift spacing, truncate content or break a state across screen sizes.",
+    "tags": [
+      "visual regression",
+      "screenshot diff",
+      "layout regression",
+      "snapshot testing"
+    ],
+    "dependencies": [
+      "Approved visual baseline",
+      "Repeatable rendering environment"
+    ],
+    "steps": [
+      "Fix viewport, fonts, test clock and fixture data. Include the longest realistic label and a populated, empty and error state.",
+      "Compare full-page images and close crops around key actions. Investigate shifts near wrap points, sticky regions and overlays.",
+      "Mask only truly volatile content. Review intended changes separately from unintended differences before updating the baseline."
+    ],
+    "checks": [
+      "The comparison includes narrow, intermediate and wide layouts.",
+      "Any accepted baseline change has an explanation and key actions remain visible."
+    ],
+    "avoid": [
+      "Do not increase pixel tolerance globally to hide a local layout defect."
+    ]
+  },
+  {
+    "id": "design-research",
+    "title": "Task-based usability study",
+    "category": "Design",
+    "when": "A team needs evidence about whether people understand or can complete a workflow.",
+    "tags": [
+      "usability test",
+      "user research",
+      "user interview",
+      "think aloud",
+      "usability study",
+      "usability testing"
+    ],
+    "dependencies": [
+      "Consenting participants",
+      "Safe sample data and an authorized prototype"
+    ],
+    "steps": [
+      "Choose one decision the observations will influence. Write a realistic goal without revealing the labels or clicks needed to reach it.",
+      "Ask participants to describe expectations before important actions. Record first attempts, hesitation, recovery and whether help was needed.",
+      "Separate observed behavior, participant explanation and your interpretation. Prioritize failures by consequence and repeatability, then retest the smallest change."
+    ],
+    "checks": [
+      "Each finding cites an anonymized observation and names an actionable design decision.",
+      "The report identifies who was represented and where evidence is weak."
+    ],
+    "avoid": [
+      "Avoid leading questions, collecting unnecessary personal details or generalizing a small sample into population statistics."
+    ]
+  },
+  {
+    "id": "design-navigation",
+    "title": "Navigation and information architecture",
+    "category": "Design",
+    "when": "Users lose their place or cannot predict where to find a task.",
+    "tags": [
+      "information architecture",
+      "navigation",
+      "wayfinding",
+      "menu structure",
+      "site map"
+    ],
+    "dependencies": [
+      "Inventory of destinations",
+      "Top user tasks"
+    ],
+    "steps": [
+      "Group destinations by what users want to accomplish. Give each distinct destination a label with a predictable outcome.",
+      "Map the first click for frequent tasks and check whether similar labels compete. Give deep links a visible location and a clear parent destination.",
+      "Preserve meaningful filter and selection state across detail views and browser history. Define the destination when the selected record disappears."
+    ],
+    "checks": [
+      "A direct link, back navigation and a fresh visit each reveal the correct current location.",
+      "Every high-priority destination is reachable by keyboard and on a narrow display."
+    ],
+    "avoid": [
+      "Do not hide essential navigation behind hover or rely on internal team terminology."
+    ]
+  },
+  {
+    "id": "design-hierarchy",
+    "title": "Visual hierarchy and design tokens",
+    "category": "Design",
+    "when": "A screen lacks emphasis, consistency or a recognizable relationship to the rest of the product.",
+    "tags": [
+      "visual hierarchy",
+      "design tokens",
+      "typography",
+      "design system",
+      "spacing scale"
+    ],
+    "dependencies": [
+      "Existing product styles",
+      "Realistic content samples"
+    ],
+    "steps": [
+      "Identify the decision the screen supports and rank content by its contribution to that decision.",
+      "Audit repeated sizes, gaps and colors. Reuse existing tokens for type, spacing and surfaces. Reserve the strongest emphasis for the primary action or key evidence.",
+      "Build one dense and one sparse state. Align related content and separate unrelated actions using spacing before adding borders or containers."
+    ],
+    "checks": [
+      "Heading order and alignment still communicate priority in grayscale.",
+      "Long names, large counts, dark mode where supported and text enlargement preserve readable relationships."
+    ],
+    "avoid": [
+      "Avoid inventing product branding, adding decorative controls or forcing unlike data into identical cards."
+    ]
+  },
+  {
+    "id": "design-reflow",
+    "title": "Responsive layout and reflow",
+    "category": "Design",
+    "when": "A layout needs to handle small screens, zoom, split views or unusually long values.",
+    "tags": [
+      "responsive layout",
+      "mobile layout",
+      "horizontal overflow",
+      "reflow",
+      "breakpoint",
+      "responsive design"
+    ],
+    "dependencies": [
+      "Resizable viewport",
+      "Realistic long content"
+    ],
+    "steps": [
+      "Resize gradually to find the width where content collides. Set layout changes at the observed failure points.",
+      "Allow flexible children to shrink and long identifiers to wrap. Give genuinely two-dimensional data a labeled local scroll area while keeping surrounding actions reachable.",
+      "Check portrait, landscape and enlarged text. Open the virtual keyboard or simulate reduced height while editing the last field."
+    ],
+    "checks": [
+      "At roughly 390, 768 and 1440 pixels, no page-wide accidental scrolling or clipped controls remain.",
+      "The focused input, its error and the next action can be reached without dismissing the form."
+    ],
+    "avoid": [
+      "Avoid hiding overflow at the page root to conceal a layout error."
+    ]
+  },
+  {
+    "id": "design-forms",
+    "title": "Recoverable forms",
+    "category": "Design",
+    "when": "Users submit data, encounter validation errors or risk losing work on retry.",
+    "tags": [
+      "form validation",
+      "error summary",
+      "input field",
+      "submit form",
+      "draft preservation"
+    ],
+    "dependencies": [
+      "Field requirements",
+      "Server error contract"
+    ],
+    "steps": [
+      "Give every field a persistent label. Put format and unit guidance before input and identify required fields explicitly.",
+      "Validate cross-field rules against the complete draft. Map server errors to fields and provide an actionable summary for remaining failures.",
+      "Keep non-sensitive edits on failure. For uncertain write outcomes, reconcile with the server before offering a duplicate submission."
+    ],
+    "checks": [
+      "Keyboard submission and pointer submission follow the same rules.",
+      "A failed submission directs attention to the first actionable issue and successful retry clears stale errors."
+    ],
+    "avoid": [
+      "Avoid storing credentials in draft persistence or relying on placeholder text as the sole label."
+    ]
+  },
+  {
+    "id": "design-async",
+    "title": "Loading, empty and failure states",
+    "category": "Design",
+    "when": "A data view must remain understandable during slow responses, refreshes and partial failure.",
+    "tags": [
+      "empty state",
+      "loading state",
+      "error state",
+      "optimistic update",
+      "stale data"
+    ],
+    "dependencies": [
+      "Data freshness rules",
+      "Expected failure cases"
+    ],
+    "steps": [
+      "Distinguish first load, background refresh, no records, no matches, unavailable data and permission denial.",
+      "Keep still-authorized prior data during refresh with a visible freshness indicator. Drop it immediately on account or permission changes.",
+      "Provide a relevant action for each recoverable state. Ignore late responses from previous filters, projects or identities."
+    ],
+    "checks": [
+      "Delayed, failed and out-of-order responses never produce false success or fabricated zero counts.",
+      "Retry preserves valid filters and focus, and a recovered view removes stale warnings."
+    ],
+    "avoid": [
+      "Avoid auto-retrying irreversible writes or exposing prior account data during loading."
+    ]
+  },
+  {
+    "id": "design-keyboard",
+    "title": "Keyboard and focus behavior",
+    "category": "Design",
+    "when": "Interactive controls, menus or modal dialogs need predictable keyboard access.",
+    "tags": [
+      "keyboard navigation",
+      "focus trap",
+      "tab order",
+      "modal dialog",
+      "focus management"
+    ],
+    "dependencies": [
+      "Keyboard-only access",
+      "Representative interactive states"
+    ],
+    "steps": [
+      "Traverse the workflow in both directions with Tab and Shift+Tab. Compare focus order with reading order and check visibility against sticky regions.",
+      "Use native controls for actions and links. For modal dialogs, choose an initial focus target, contain focus while open and provide a named exit.",
+      "Restore focus to the invoking control on close, or a logical successor after deletion. Exercise cancellation and validation failure."
+    ],
+    "checks": [
+      "Every action can be completed without a pointer and the focus indicator stays visible.",
+      "Background controls cannot receive focus while a modal is active, and exiting returns to usable content."
+    ],
+    "avoid": [
+      "Avoid positive tabindex ordering and custom keyboard shortcuts that swallow ordinary text input."
+    ]
+  },
+  {
+    "id": "design-accessibility",
+    "title": "Accessible semantics and announcements",
+    "category": "Design",
+    "when": "A user needs to perceive structure, control names or dynamic updates with assistive technology.",
+    "tags": [
+      "accessibility",
+      "screen reader",
+      "aria",
+      "accessible name",
+      "live region",
+      "semantic markup",
+      "a11y",
+      "accessible ui"
+    ],
+    "dependencies": [
+      "Accessibility tree inspector",
+      "Screen reader for manual confirmation"
+    ],
+    "steps": [
+      "Inspect headings, landmarks, labels and the accessible name, role and state of each action. Use native semantics before adding ARIA.",
+      "Associate descriptions and errors with the relevant controls. Announce meaningful completion or failure once without moving focus for routine progress.",
+      "Verify repeated controls are distinguishable in isolation. Check an actual navigation and submission sequence with speech output when authorized."
+    ],
+    "checks": [
+      "The task can be understood from the accessibility tree and completed with a keyboard.",
+      "Record speech behavior separately from automated findings, including any untested combinations."
+    ],
+    "avoid": [
+      "Avoid announcing every timer tick, duplicating visible labels or hiding a focused element from assistive technology."
+    ]
+  },
+  {
+    "id": "design-contrast",
+    "title": "Visual accessibility and motion",
+    "category": "Design",
+    "when": "Status colors, animation or theme changes may obscure important information.",
+    "tags": [
+      "color contrast",
+      "reduced motion",
+      "dark mode",
+      "forced colors",
+      "color blindness",
+      "colour contrast",
+      "high contrast"
+    ],
+    "dependencies": [
+      "Contrast measurement tool",
+      "Supported themes and interaction states"
+    ],
+    "steps": [
+      "Measure text and action indicators against their actual composite backgrounds, including translucent overlays. Compare results to the project accessibility target.",
+      "Pair color-coded states with text or a distinct shape. Inspect focus, hover and error states in each theme and with forced colors where available.",
+      "Honor reduced-motion preferences. Replace spatial movement with immediate state changes while retaining essential progress feedback."
+    ],
+    "checks": [
+      "Status, selected controls and errors are still distinguishable when colors are removed.",
+      "Disabling transitions cannot prevent completion, dismissal or focus restoration."
+    ],
+    "avoid": [
+      "Avoid using an animation completion event as the only trigger for a necessary state change."
+    ]
+  },
+  {
+    "id": "delivery-ci",
+    "title": "Continuous integration pipeline",
+    "category": "Delivery",
+    "when": "A repository needs fast feedback and a reproducible build before integration.",
+    "tags": [
+      "continuous integration",
+      "ci pipeline",
+      "github actions",
+      "build matrix",
+      "ci workflow",
+      "ci/cd",
+      "ci",
+      "build workflow"
+    ],
+    "dependencies": [
+      "Existing package lockfiles",
+      "Documented build and test commands"
+    ],
+    "steps": [
+      "Map each workspace to its runtime, lockfile and outputs. Reproduce one clean build before defining parallel jobs.",
+      "Run independent checks concurrently and gate packaging on required results. Key dependency caches by platform, toolchain and lockfile digest.",
+      "Give each job only the permissions it needs. Keep untrusted contributions away from deployment credentials. Preserve the first useful diagnostic on failures."
+    ],
+    "checks": [
+      "A clean run with empty caches produces the expected artifact.",
+      "A deliberately failing isolated fixture blocks the dependent package step and leaves useful evidence."
+    ],
+    "avoid": [
+      "Do not treat a cache hit as a test result or expose credentials in logs and shared artifacts."
+    ]
+  },
+  {
+    "id": "delivery-build",
+    "title": "Reproducible build and packaging",
+    "category": "Delivery",
+    "when": "Local development works but a clean checkout or distributed package is incomplete.",
+    "tags": [
+      "reproducible build",
+      "build artifact",
+      "packaging",
+      "missing asset",
+      "clean build"
+    ],
+    "dependencies": [
+      "Isolated source checkout",
+      "Declared toolchain and dependencies"
+    ],
+    "steps": [
+      "Inventory runtime inputs beyond source files, including templates, fonts, static assets, schemas and migrations.",
+      "Build from a clean checkout with locked dependencies. Inspect the artifact inventory against the runtime list and check for accidental private configuration.",
+      "Start from the packaged artifact outside the source tree in an isolated environment. Exercise a route or command that loads a non-code resource."
+    ],
+    "checks": [
+      "The artifact runs without local source paths or undeclared development dependencies.",
+      "Record revision, build inputs and artifact digest so another operator can identify the exact output."
+    ],
+    "avoid": [
+      "Avoid publishing the entire working directory or assuming ignored files exist in a clean build."
+    ]
+  },
+  {
+    "id": "delivery-container",
+    "title": "Container build and runtime",
+    "category": "Delivery",
+    "when": "A service must run in an isolated image with explicit storage, ports and shutdown behavior.",
+    "tags": [
+      "dockerfile",
+      "container image",
+      "containerize",
+      "container build",
+      "docker"
+    ],
+    "dependencies": [
+      "Container build environment",
+      "Service runtime and persistence requirements"
+    ],
+    "steps": [
+      "Separate build tools from runtime files. Include lockfiles before frequently changing sources and exclude local state from the build context.",
+      "Declare the writable directories, mount persistence explicitly and check ownership under the intended runtime user. Match listener and health-check ports.",
+      "Exercise startup, graceful termination and replacement using disposable storage. Inspect which files survive and confirm the next process can open them."
+    ],
+    "checks": [
+      "An image built from clean inputs serves the expected route and can shut down within the host grace period.",
+      "A replacement can read the intended persisted test record without a second writer."
+    ],
+    "avoid": [
+      "Never bake secrets into image layers or use an existing live volume for a rehearsal."
+    ]
+  },
+  {
+    "id": "delivery-release",
+    "title": "Staged service rollout",
+    "category": "Delivery",
+    "when": "A reviewed application revision needs deployment, health checks and a safe rollback path.",
+    "tags": [
+      "deployment",
+      "deploy service",
+      "rollout",
+      "release candidate",
+      "rollback plan",
+      "production deploy",
+      "deploy",
+      "release rollback"
+    ],
+    "dependencies": [
+      "Approved target environment",
+      "Versioned artifact",
+      "Recovery checkpoint"
+    ],
+    "steps": [
+      "Record the current revision, configuration names, data compatibility and last known good artifact. Identify the signal that will stop the rollout.",
+      "Check the candidate in an isolated environment with equivalent routing and storage. Define a read-only smoke test for the actual user path.",
+      "After explicit release authorization, deploy the exact tested artifact. Inspect health, revision and one user-facing response. Stop on unexpected state or incompatible data."
+    ],
+    "checks": [
+      "The served revision matches the intended artifact and the main path responds through the intended origin.",
+      "The rollback plan distinguishes reverting code from recovering state written by a newer schema."
+    ],
+    "avoid": [
+      "Do not roll an older binary onto incompatible storage or equate a successful build with a working deployment."
+    ]
+  },
+  {
+    "id": "delivery-static",
+    "title": "Static site publishing",
+    "category": "Delivery",
+    "when": "A static build must support deep links, asset paths, caches and a public base path.",
+    "tags": [
+      "static hosting",
+      "static site",
+      "spa fallback",
+      "deep link",
+      "base path",
+      "asset cache"
+    ],
+    "dependencies": [
+      "Built site directory",
+      "Host routing and cache settings"
+    ],
+    "steps": [
+      "Inventory the configured base path and generated asset references. Check nested routes using a fresh request rather than only client navigation.",
+      "Route application paths to the correct document while preserving genuine missing asset and API errors. Keep old fingerprinted assets available through the update window.",
+      "Refresh a prior open tab after a new build in a test environment. Check document freshness and verify assets return the expected content type."
+    ],
+    "checks": [
+      "A direct nested URL, reload and back navigation work under the deployment prefix.",
+      "A missing script returns an error rather than an HTML document with a success status."
+    ],
+    "avoid": [
+      "Do not cache the mutable entry document as if its filename included a content hash."
+    ]
+  },
+  {
+    "id": "delivery-observability",
+    "title": "Operational signals",
+    "category": "Delivery",
+    "when": "A service needs enough evidence to distinguish network, application, storage and provider failures.",
+    "tags": [
+      "observability",
+      "structured logging",
+      "readiness check",
+      "health endpoint",
+      "request tracing"
+    ],
+    "dependencies": [
+      "Existing logging or metrics sink",
+      "Dependency inventory"
+    ],
+    "steps": [
+      "Define which dependencies are essential to accept work and which only affect optional features.",
+      "Record a correlation ID, stage, duration, result class and revision. Separate incoming queue delay from downstream execution and end-to-end latency.",
+      "In isolation, make one optional dependency unavailable and inspect whether the primary operation remains usable. Check that status distinguishes an unobserved dependency from a healthy one."
+    ],
+    "checks": [
+      "A failed operation can be traced across stages without exposing private payloads.",
+      "Monitoring reports missing observations explicitly and a recovered service clears the old failure."
+    ],
+    "avoid": [
+      "Never log credentials, personal content or complete request bodies. Avoid unbounded identifiers as metric labels."
+    ]
+  },
+  {
+    "id": "delivery-recovery",
+    "title": "Backup and restore rehearsal",
+    "category": "Delivery",
+    "when": "A stateful service needs a recovery checkpoint that can be verified before a real outage.",
+    "tags": [
+      "backup restore",
+      "restore drill",
+      "disaster recovery",
+      "restore backup",
+      "snapshot integrity",
+      "backup and restore"
+    ],
+    "dependencies": [
+      "Authorized backup method",
+      "Separate protected storage",
+      "Isolated restore target"
+    ],
+    "steps": [
+      "Inventory authoritative records, attached files, configuration and encryption material. Keep keys separately protected and define which data must share a consistent checkpoint.",
+      "Use the storage engine’s supported snapshot procedure. Record revision, schema, timestamp and checksums. Preserve previous good generations.",
+      "Verify a restored copy with outbound work disabled. Compare representative records, file hashes and cross-references before considering a deliberate cutover."
+    ],
+    "checks": [
+      "A restored sample is readable and a damaged or incomplete copy is rejected.",
+      "Record measured restore time, potential data loss and how the prior writer would be isolated."
+    ],
+    "avoid": [
+      "Never test restoration over the live data directory or assume another network route restores a failed host."
+    ]
+  },
+  {
+    "id": "delivery-preview",
+    "title": "Isolated preview environments",
+    "category": "Delivery",
+    "when": "Parallel changes need a shared preview without modifying production data or exposing private work.",
+    "tags": [
+      "preview environment",
+      "preview deployment",
+      "branch preview",
+      "staging environment"
+    ],
+    "dependencies": [
+      "Approved preview host",
+      "Sanitized fixtures",
+      "Target revision"
+    ],
+    "steps": [
+      "Bind the preview to one revision and provide a visible environment identifier. Use separate application state, test accounts and callback destinations.",
+      "Disable external notifications, scheduled jobs and billed providers unless separately approved. Check that preview cookies and caches cannot bleed into the main site.",
+      "Exercise the intended journey using synthetic data. Record the revision and expiry, then remove only resources attributed to this preview when authorized."
+    ],
+    "checks": [
+      "A smoke check verifies the target revision and fixture namespace.",
+      "Production state and access remain unchanged, and temporary resources have a named cleanup owner."
+    ],
+    "avoid": [
+      "Do not assume an obscure preview URL limits access or reuse a production secret bundle."
+    ]
+  }
+]

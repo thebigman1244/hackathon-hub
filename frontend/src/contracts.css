@@ -1,0 +1,67 @@
+.contracts,
+.contract-editor {
+  overflow-wrap: anywhere;
+}
+.contract-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.contract-grid nav {
+  max-height: 18rem;
+  overflow: auto;
+  border-bottom: 1px solid var(--rule);
+}
+.contract-entry {
+  width: 100%;
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  padding: 1rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.contract-entry small {
+  color: var(--muted);
+}
+.contract-entry:hover {
+  background: var(--soft);
+}
+.contract-entry[aria-current="true"] {
+  box-shadow: inset 3px 0 var(--pine);
+  background: var(--pine-wash);
+}
+.contract-text {
+  margin: 0;
+  background: var(--soft);
+  padding: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.contract-editor .contract-links {
+  max-height: 13rem;
+  overflow: auto;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid var(--rule);
+}
+.contract-editor .contract-links legend {
+  padding: 0 0.4rem;
+}
+@media (min-width: 70rem) {
+  .contract-grid {
+    grid-template-columns: minmax(14rem, 29%) minmax(0, 1fr);
+  }
+  .contract-grid nav {
+    max-height: 70vh;
+    border-right: 1px solid var(--rule);
+  }
+}

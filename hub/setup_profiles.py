@@ -7,27 +7,27 @@ from datetime import timedelta
 from .skills import REGISTRY
 from .store import after
 
-VERSION = "1.1"
+VERSION = "1.2"
 ROLES = {
     "bryce-backend": (
         "codex",
-        "Backend APIs, architecture, debugging, integration, deployment and tests.",
+        "Start with integration, APIs and deployment. Own an independent feature where useful. Confirm the release owner before merging.",
         ("venice", "saver", "graphify", "rtk", "ponytail", "ecc", "caveman"),
     ),
     "nicholas-frontend": (
         "claude",
-        "Frontend design, React, accessibility, responsive layout and browser verification.",
+        "Start with the user journey, accessibility and responsive behavior. Take a full feature when its interface and test fixtures are ready.",
         ("saver", "ecc", "graphify", "ponytail", "rtk"),
     ),
     "vihaan-orchestrator": (
         "claude",
-        "Plan milestones, manage dependencies and delegate work by scope and available capacity.",
+        "Set the demo objective, scope and freeze. Confirm release ownership and assign work by dependencies, edit paths and reported capacity.",
         ("ecc", "caveman", "saver", "graphify", "ponytail"),
     ),
     "jayus-reviewer": (
         "claude",
         "Implement complex changes, debug failures and review architecture and code. "
-        "Work on your task branch, test for regressions and route your own changes to an independent reviewer.",
+        "Use task branches and regression checks. Coordinate releases when designated. Have another engineer review and authorize your own changes.",
         ("ecc", "saver", "ponytail", "rtk", "graphify", "venice", "caveman"),
     ),
 }
@@ -161,8 +161,8 @@ RULES = {
     "ecc": (
         1,
         "ECC guidance",
-        "On-demand role checklists, without installing competing hooks.",
-        "Call skill_guidance with plan, review, search, standards, workflow or inventory as needed.",
+        "Use a short checklist or search task-specific guidance on demand. This preference installs no hooks.",
+        "Use skill_guidance for a checklist. For domain guidance, search with skill_search and request a matching revision through skill_load.",
     ),
     "caveman": (
         1,

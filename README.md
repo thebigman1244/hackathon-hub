@@ -1,5 +1,7 @@
 # Hackathon Hub
 
+[Sentinel changes and rollout](docs/sentinel.md) · [Event playbook](EVENT_PLAYBOOK.md) · [Local verification](IMPLEMENTATION_STATUS.md) · [Deferred checks](DEFERRED_CHECKS.md)
+
 **Setup & readiness** — [Start the guided wizard](docs/onboarding.md) after upgrading the dashboard and coordinator together. Schema 7 preserves identity and project records while updating Jayus’s native setup and retaining scoped pairing. Live verification and rollout are pending.
 
 A shared task board, durable inbox, and project log for Vihaan, Bryce, Nicholas and Jayus. The coordinator and dashboard run separately from the team's coding project. Each person keeps their own Git clone and native client sign-in.

@@ -2,22 +2,25 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, url, type Snapshot } from "./api";
 import { Empty, Modal, Notice, Stamp } from "./common";
 
-const topics = ["LessonsLearned", "ReusableComponents", "Strategies", "Handoffs"];
-const categories = [...topics, "Projects", "Architectures", "Reviews", "Decisions", "Checkpoints", "Retrospectives"];
+const topics = ["LessonsLearned", "ReusableComponents", "Strategies", "Handoffs", "Fixes", "Runbooks"];
+const categories = [...topics, "Projects", "Architectures", "Contracts", "Reviews", "Decisions", "Checkpoints", "Retrospectives"];
 const questions = ["What worked?", "What failed?", "Why did failures occur?", "Which approaches were effective?", "What could be reused?", "What should change next time?"];
 const readable = (topic: string) => topic.replace(/([a-z])([A-Z])/g, "$1 $2");
 type Note = {
   id: string; latest_id: string; project_id: string; project_name: string; category: string; title: string;
-  body: string; at: string; source: string; revision: string; author: string; version: number;
+  content_sha256?: string; constraints?: string; body: string; at: string; source: string; revision: string; author: string; version: number;
 };
 type Result = {
   notes: Note[]; has_more: boolean; content_bytes: number; guidance: string; recurring_terms: string[];
   related: { project_id: string; name: string; citations: string[] }[];
 };
+type Suggestions = {scanned:number; more:boolean; items:{id:string; title:string; compare:string; reason:"superseded"|"duplicate"}[]};
+const bases = { reported: "Reported observations", hypothesis: "Hypothesis", proposal: "Model suggestion", feedback: "Human feedback" };
+const field = (note:Note|undefined, prefix:string) => note?.body.split("\n").find(line=>line.startsWith(prefix+" — "))?.slice(prefix.length+3);
 type Report = { enabled: boolean; issues: string[]; shared: boolean; written: number; pending: number; conflict: number; error: number };
 
 export function Memory({state}: { state: Snapshot }) {
-  return <Library key={state.project.id} state={state}/>;
+  return <Library key={state.actor.id + ":" + state.project.id} state={state}/>;
 }
 
 function Library({state}: { state: Snapshot }) {
@@ -29,6 +32,7 @@ function Library({state}: { state: Snapshot }) {
   const [offset,setOffset] = useState(0);
   const [tick, setTick] = useState(0);
   const [data, setData] = useState<Result>();
+  const [suggestions,setSuggestions] = useState<Suggestions>();
   const [report, setReport] = useState<Report>();
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -40,7 +44,8 @@ function Library({state}: { state: Snapshot }) {
   const [revision, setRevision] = useState<Note>();
   const cited = Object.keys(citations);
   const admin = state.actor.role === "admin";
-  const refresh = () => setTick(i => i+1);
+  const refresh = () => {setSuggestions(undefined); setTick(i => i+1);};
+  const read = (id:string) => void act(async()=>setDetail(await api<Note>(url("/api/memory/notes/"+id,pid), "GET", undefined, undefined, undefined, state.actor.id)));
 
   useEffect(() => setOffset(0),[query,category,scope,history]);
   useEffect(() => {
@@ -88,7 +93,8 @@ function Library({state}: { state: Snapshot }) {
     const body = editor === "retro"
       ? {answers:fields.getAll("answer"), evidence:cited}
       : {title:fields.get("title"), category:fields.get("category"), task_id:fields.get("task_id") || null,
-         observations:fields.get("observations"), suggestion:fields.get("suggestion"), replaces:revision?.id};
+         observations:fields.get("observations"), suggestion:fields.get("suggestion"), replaces:revision?.id,
+         basis:fields.get("basis"), constraints:fields.get("constraints"), verification:fields.get("verification")};
     void act(async () => {
       const result = await api<{id:string}>(url("/api/memory",pid), "POST", body, undefined, undefined, state.actor.id);
       if (editor === "retro") setCitations({});
@@ -109,12 +115,28 @@ function Library({state}: { state: Snapshot }) {
       <div className="button-row">
         <button className="button button-primary" disabled={busy} onClick={() => {setError("");setEditor("note");}}>Add lesson</button>
         <button className="button" disabled={busy || !cited.length} onClick={() => {setError("");setEditor("retro");}}>Write retrospective ({cited.length}/8)</button>
+        <button className="button" disabled={busy} onClick={()=>{setScope("brief");setQuery("");setCategory("");setOffset(0);setHistory(false);refresh();}}>Prepare briefing</button>
+        <button className="button" disabled={busy} onClick={()=>suggestions?setSuggestions(undefined):void act(async()=>setSuggestions(await api<Suggestions>(url("/api/memory/suggestions",pid),"GET",undefined,undefined,undefined,state.actor.id)))}>{suggestions?"Hide suggestions":"Check for duplicates"}</button>
         <button className="button" disabled={busy || loading} onClick={refresh}>Refresh</button>
       </div>
       <span className="muted">Select project evidence to start a retrospective.</span>
     </div>
     {error && !editor && !detail && <Notice tone="error" message={error}/>}
     {notice && <Notice tone="success" message={notice}/>}
+    {suggestions && <section className="panel" aria-label="Memory maintenance">
+      <div className="dialog-body">
+        <h2>Review before consolidating</h2>
+        <p>Checked {suggestions.scanned} recent records in this project. {suggestions.more && "Earlier records remain unchecked. "}Keep citations when revising a summary. Original notes remain available in history.</p>
+        {!suggestions.items.length && <p>No exact duplicates or superseded versions found in this sample.</p>}
+      </div>
+      {suggestions.items.map(item=><div key={item.id} className="panel-header">
+        <div><strong>{item.title}</strong><p>{item.reason==="duplicate"?"Same topic, text and revision. Compare sources before consolidating.":"Newer version available. Keep this source for historical evidence."}</p></div>
+        <div className="button-row">
+          <button className="button" disabled={busy} onClick={()=>read(item.id)}>Read original</button>
+          <button className="button" disabled={busy} onClick={()=>read(item.compare)}>{item.reason==="duplicate"?"Read match":"Read latest"}</button>
+        </div>
+      </div>)}
+    </section>}
     <section className="panel" aria-label="Project knowledge">
       <div className="panel-header">
         <label>Search records<input type="search" placeholder="Subject or project" maxLength={180} value={query} onChange={e => setQuery(e.target.value)}/></label>
@@ -128,8 +150,8 @@ function Library({state}: { state: Snapshot }) {
         <label className="check"><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/>Include older versions</label>
       </div>
       {scope === "brief" && <div className="dialog-body">
-        <h2>Pre-Hackathon Intelligence Briefing</h2>
-        <p>Matches use your search terms or this project’s brief. Check compatibility and competition rules before reuse.</p>
+        <h2>Pre-hackathon briefing</h2>
+        <p>Search terms or this project’s brief guide the selection. With no useful terms, the Hub shows recent shared notes. Verify licenses, dependencies and event rules before reuse.</p>
         {!!data?.related.length && <p>Related projects · {data.related.map(r=>r.name).join(", ")}</p>}
         {!!data?.recurring_terms.length && <p>Recurring terms to investigate · {data.recurring_terms.join(", ")}</p>}
       </div>}
@@ -140,11 +162,12 @@ function Library({state}: { state: Snapshot }) {
             <small className="muted">{note.project_name} · {readable(note.category)} · v{note.version} · <Stamp value={note.at}/></small>
             <h3>{note.title}</h3>
             <p className="preserve">{note.body}</p>
+            {scope==="brief" && note.constraints && !note.body.includes(note.constraints) && <p>Constraints · {note.constraints}</p>}
             <code className="muted">{note.source}</code>
           </div>
           <div className="button-row">
             {note.project_id===pid && <label className="check"><input type="checkbox" checked={!!citations[note.id]} disabled={!citations[note.id] && cited.length>=8} onChange={()=>cite(note)}/>Cite</label>}
-            <button className="button" disabled={busy} onClick={()=>void act(async()=>setDetail(await api<Note>(url("/api/memory/notes/"+note.id,pid))))}>Read note</button>
+            <button className="button" disabled={busy} onClick={()=>read(note.id)}>Read note</button>
           </div>
         </article>)}
       {data && (offset>0 || data.has_more) && <div className="panel-header">
@@ -180,10 +203,11 @@ function Library({state}: { state: Snapshot }) {
       <p className="preserve">{detail.body}</p>
       <p>Source · <code>{detail.source}</code></p>
       <p>Revision · <code>{detail.revision || "No Git revision recorded"}</code></p>
+      <p style={{overflowWrap:"anywhere"}}>Content SHA-256 · <code>{detail.content_sha256}</code></p>
       <p>Record · <code>{detail.id}</code> · v{detail.version}</p>
-      {detail.author===state.actor.id && detail.project_id===pid && topics.includes(detail.category) && detail.id===detail.latest_id &&
+      {detail.author===state.actor.id && detail.project_id===pid && topics.includes(detail.category) && !detail.source.includes(" handoff/") && detail.id===detail.latest_id &&
         <button className="button" onClick={()=>{setRevision(detail);setDetail(undefined);setEditor("note");}}>Revise record</button>}
-      {detail.author===state.actor.id && detail.project_id===pid && topics.includes(detail.category) && detail.id!==detail.latest_id &&
+      {detail.author===state.actor.id && detail.project_id===pid && topics.includes(detail.category) && !detail.source.includes(" handoff/") && detail.id!==detail.latest_id &&
         <button className="button" disabled={busy} onClick={()=>void act(async()=>{
           await api(url("/api/memory/restore/"+detail.id,pid)+"&latest_id="+encodeURIComponent(detail.latest_id),"POST",{}, undefined, undefined, state.actor.id);
           setDetail(undefined); setOffset(0); setHistory(false); setNotice("Restored as a new version."); refresh();
@@ -199,8 +223,14 @@ function Library({state}: { state: Snapshot }) {
           </> : <>
             <label>Topic<select name="category" defaultValue={revision?.category}>{(revision?[revision.category]:topics).map(t=><option key={t} value={t}>{readable(t)}</option>)}</select></label>
             <label>Title<input name="title" defaultValue={revision?.title} required maxLength={180}/></label>
-            <label>Evidence or observed outcome<textarea name="observations" defaultValue={revision?.body.split("\n")[0].replace("Reported observations — ","")} required maxLength={450}/></label>
-            <label>Suggestion for next time<input name="suggestion" maxLength={180} defaultValue={revision?.body.split("\n")[1]?.replace("Suggestion — ","")}/></label>
+            <label>Evidence type<select name="basis" defaultValue={Object.entries(bases).find(([,name])=>field(revision,name))?.[0] ?? "reported"}>
+              {Object.entries(bases).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            </select></label>
+            <label>Evidence or observed outcome<textarea name="observations" defaultValue={revision?.body.split("\n")[0].replace(/^.*? — /,"")} required maxLength={450}/></label>
+            <label>Check performed and result<input name="verification" maxLength={180} defaultValue={field(revision,"Reported checks")}/></label>
+            <small className="muted">Fixes require a reported observation and the check you ran.</small>
+            <label>Reuse constraints, licenses or dependencies<input name="constraints" maxLength={180} defaultValue={revision?.constraints}/></label>
+            <label>Suggestion for next time<input name="suggestion" maxLength={180} defaultValue={field(revision,"Suggestion")==="None"?"":field(revision,"Suggestion")}/></label>
             <label>Source<select name="task_id" defaultValue={revision?.source.match(/^task\/(\S+)/)?.[1]}><option value="">Project</option>{state.tasks.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
           </>}
           <p className="muted">Keep credentials out of notes. Each save creates a permanent version.</p>

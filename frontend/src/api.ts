@@ -44,6 +44,7 @@ export type Agent = {
   role: string;
   model: string;
   mode: "manual" | "runner";
+  unavailable?: boolean;
   paused: boolean;
   connection: "manual" | "connected" | "offline";
   last_seen: string | null;
@@ -60,7 +61,23 @@ export type Agent = {
   capabilities: "manual_checkpoint" | "codex" | "claude" | "simulator" | null;
 };
 
+export const workKinds = ["feature", "infrastructure", "fix", "polish", "demo", "planning"] as const;
+export type WorkKind = typeof workKinds[number];
 export type Task = {
+  kind?: WorkKind;
+  paths?: string[];
+  interface_version?: string;
+  review_required?: boolean;
+  start_blockers?: string[];
+  reassignments?: {
+    at: string;
+    by: string;
+    previous_owner: string | null;
+    new_owner: string | null;
+    revision: number;
+    reason: string;
+    snapshot: string;
+  }[];
   id: string;
   project_id: string;
   title: string;

@@ -56,13 +56,40 @@ def _independent(row, task):
 
 def _stale(row, task, repo_url):
     return (
-        task["revision"] != row["task_revision"]
+        (
+            task["revision"] != row["task_revision"]
+            and not (
+                task["status"] == "done"
+                and row.get("disposition") == "approved"
+                and task.get("accepted_review") == row["id"]
+                and task["revision"] == row["task_revision"] + 1
+            )
+        )
         or repo_url != row["repo_url"]
         or task["status"] == "cancelled"
         or not task["commits"]
         or task["commits"][-1].lower() != row["revision"]
         or not _independent(row, task)
     )
+
+
+def approved_revision(db, project, task):
+    repo = project_by_id(db, project)["repo_url"]
+    records = db.execute(
+        """SELECT json_remove(data,'$.material','$.findings')
+        FROM entities WHERE project_id=? AND kind='review' AND json_extract(data,'$.task_id')=?
+        AND json_extract(data,'$.task_revision')=? ORDER BY rowid DESC""",
+        (project, task["id"], task["revision"]),
+    )
+    winner = None
+    for result in records:
+        row = json.loads(result[0])
+        if _stale(row, task, repo):
+            continue
+        if row["disposition"] != "approved" or not row.get("decision"):
+            return None
+        winner = winner or row["id"]
+    return winner
 
 
 def _read(db, project, review_id):
@@ -152,6 +179,9 @@ def _request(store, actor, project, body):
             "reviewer": reviewer,
             "task_revision": task["revision"],
             "branch": task["branch"],
+            "acceptance_criteria": task["acceptance_criteria"],
+            "interface_version": task.get("interface_version", ""),
+            "paths": task.get("paths", []),
             "repo_url": repo,
             "material_sha256": hashlib.sha256(body.material.encode()).hexdigest(),
             "disposition": "pending",

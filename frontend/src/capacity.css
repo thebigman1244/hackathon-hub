@@ -1,0 +1,14 @@
+.capacity .capacity-grid { display: grid; gap: 1rem; align-items: start; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); }
+.capacity-roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1rem; padding: 1rem; }
+.capacity-roster dt { font-weight: 650; margin-bottom: .35rem; }
+.capacity .capacity-body { display: grid; gap: .8rem; padding: 1rem; grid-template-columns: minmax(0,1fr); }
+.capacity-body p, .capacity-note, .capacity-optional, .capacity-hold { font-size: .875rem; }
+.capacity-note { padding: 0 1rem 1rem; color: var(--muted); }
+.capacity-optional { border-top: 1px solid var(--rule); padding: 1rem; }
+.capacity-hold { border-left: .25rem solid var(--alert); background: var(--alert-wash); color: var(--ink); padding: 1rem; display: grid; gap: .5rem; }
+.capacity-window { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem),1fr)); gap: .65rem; border-top: 1px solid var(--rule); padding-top: .5rem; }
+.capacity-window legend { font-size: .97rem; font-weight: 670; padding-right: .75rem; }
+.capacity-window label, .capacity-window input, .capacity-window select { min-width: 0; width: 100%; }
+.capacity .capacity-check { align-items: flex-start; gap: .7rem; border-top: 1px solid var(--rule); padding-top: .7rem; }
+.capacity-check input { margin-top: .12rem; }
+.capacity-check small { display: block; margin-top: .3rem; }

@@ -1,0 +1,506 @@
+[
+  {
+    "id": "project-monorepo",
+    "title": "Monorepo build graph",
+    "category": "Projects",
+    "when": "Changes in shared packages can affect several applications in a single repository.",
+    "tags": [
+      "monorepo",
+      "multi-package",
+      "package graph",
+      "nx.json",
+      "turbo.json",
+      "shared package"
+    ],
+    "dependencies": [
+      "Workspace manifests",
+      "Package and build task graph"
+    ],
+    "steps": [
+      "Locate workspace roots, nested lockfiles and declared publishable packages. Distinguish import dependencies from build-order requirements.",
+      "Trace one change outward to direct consumers, generated outputs and applications. Mark shared schemas and build settings as inputs even if the compiler cannot see them.",
+      "Build prerequisites before their consumers. Let independent branches of the graph run concurrently only when their output directories are isolated."
+    ],
+    "checks": [
+      "A changed shared type triggers the consumer checks while an unrelated leaf edit leaves independent work untouched.",
+      "The same graph works when generated files and local caches are absent."
+    ],
+    "avoid": [
+      "Do not equate directory depth with dependency order or use a shared output folder for parallel builds."
+    ]
+  },
+  {
+    "id": "project-npm",
+    "title": "npm workspace dependency boundaries",
+    "category": "Projects",
+    "when": "A package only works in the workspace root or resolves a sibling unexpectedly.",
+    "tags": [
+      "npm workspace",
+      "npm workspaces",
+      "package-lock.json",
+      "npm ci",
+      "npm pack"
+    ],
+    "dependencies": [
+      "Root package.json with workspaces",
+      "Matching npm lockfile"
+    ],
+    "steps": [
+      "Resolve the target by its manifest name and confirm it matches a root workspace pattern. Inspect lifecycle scripts before installing dependencies.",
+      "Compare runtime imports with the target’s own dependencies. Move accidental root-only requirements to the package that uses them and update the shared lockfile with the project’s npm version.",
+      "Exercise the package’s named script through its workspace selector, then inspect a local tarball from an isolated consumer."
+    ],
+    "checks": [
+      "The consumer can resolve public imports without relying on the root node_modules tree.",
+      "The lockfile diff includes the intended workspace entry and no unrelated manager migration."
+    ],
+    "avoid": [
+      "Do not assume successful hoisted resolution proves the dependency was declared."
+    ]
+  },
+  {
+    "id": "project-pnpm",
+    "title": "pnpm local package resolution",
+    "category": "Projects",
+    "when": "A pnpm workspace links a registry copy instead of local source or fails when packed.",
+    "tags": [
+      "pnpm workspace",
+      "pnpm-workspace.yaml",
+      "pnpm-lock.yaml",
+      "pnpm filter",
+      "pnpm"
+    ],
+    "dependencies": [
+      "pnpm workspace file",
+      "Member manifests"
+    ],
+    "steps": [
+      "Check include and exclusion globs against the package path and match the exact manifest name, including scope.",
+      "Use the workspace protocol where a dependency must resolve locally. Check the requested range against the sibling package version and inspect the lockfile importer for that consumer.",
+      "Select the consumer and its prerequisites for the build. Inspect the packed manifest to see which dependency version a registry consumer would receive."
+    ],
+    "checks": [
+      "The workspace consumer executes the intended local revision.",
+      "Published dependency ranges refer to versions available to external consumers or a coordinated release."
+    ],
+    "avoid": [
+      "Avoid substituting an absolute filesystem link or changing the global package store to mask a mismatched version."
+    ]
+  },
+  {
+    "id": "project-yarn",
+    "title": "Yarn workspace portability",
+    "category": "Projects",
+    "when": "A workspace needs to behave consistently under the repository’s Yarn version and linker.",
+    "tags": [
+      "yarn workspace",
+      "yarn workspaces",
+      ".yarnrc.yml",
+      "yarn.lock",
+      "plug and play",
+      "yarn pnp"
+    ],
+    "dependencies": [
+      "Project Yarn version",
+      "Workspace configuration"
+    ],
+    "steps": [
+      "Read the pinned manager version and linker settings before choosing commands. Distinguish a legacy installation from modern Yarn.",
+      "Resolve package names from the manifest and inspect direct dependencies, peer providers and any constraints. If a plugin imports an undeclared package, identify which package should own that edge.",
+      "Use the project’s configured launcher and run the member and consumer checks under the same linker used by CI."
+    ],
+    "checks": [
+      "The intended package resolves in the actual consumer without an unrelated package providing a hidden dependency.",
+      "The lockfile and linker settings remain consistent with the project."
+    ],
+    "avoid": [
+      "Do not switch linkers or introduce a second lockfile as the first response to a missing module."
+    ]
+  },
+  {
+    "id": "project-pyproject",
+    "title": "Python distribution packaging",
+    "category": "Projects",
+    "when": "A Python package imports from a checkout but fails when installed or invoked as a command.",
+    "tags": [
+      "pyproject.toml",
+      "python wheel",
+      "sdist",
+      "build backend",
+      "wheel packaging",
+      "python package"
+    ],
+    "dependencies": [
+      "Packaging backend",
+      "Clean environment outside the checkout"
+    ],
+    "steps": [
+      "Read build-system requirements separately from runtime dependencies and optional extras. Locate the import package, distribution name and entry point target.",
+      "Check backend discovery rules against the source tree, including runtime templates and schema files. Build a wheel from the source distribution to expose missing source inputs.",
+      "Install the local wheel in an isolated environment. Change to an unrelated directory before importing resources and invoking the installed command."
+    ],
+    "checks": [
+      "The installed command resolves the intended module without the checkout on its import path.",
+      "The minimal installation works without test dependencies, and optional behavior is checked separately."
+    ],
+    "avoid": [
+      "Avoid fixing an incomplete distribution by modifying the consumer’s import path."
+    ]
+  },
+  {
+    "id": "project-uv",
+    "title": "uv workspace environments",
+    "category": "Projects",
+    "when": "Multiple Python projects share a uv lockfile and local package relationships.",
+    "tags": [
+      "uv workspace",
+      "uv.lock",
+      "tool.uv.workspace",
+      "tool.uv.sources",
+      "uv sync"
+    ],
+    "dependencies": [
+      "Workspace pyproject.toml",
+      "Existing uv toolchain"
+    ],
+    "steps": [
+      "Map member directories and exclusions to their project names. Inspect Python version ranges across members for a compatible intersection.",
+      "For each sibling dependency inspect both the published dependency declaration and its local workspace source. Check the shared resolution using the repository’s locked workflow.",
+      "Select the intended member explicitly. Exercise its minimal dependency set in a disposable environment without unrelated development groups."
+    ],
+    "checks": [
+      "The selected project can use its declared sibling dependency from a clean checkout.",
+      "The lockfile stays unchanged during validation and required interpreter versions are documented."
+    ],
+    "avoid": [
+      "Avoid pruning a developer’s active environment while checking whether a member installs independently."
+    ]
+  },
+  {
+    "id": "project-gradle",
+    "title": "Gradle multi-project builds",
+    "category": "Projects",
+    "when": "An application consumes sibling modules built by Gradle.",
+    "tags": [
+      "gradle",
+      "settings.gradle",
+      "settings.gradle.kts",
+      "build.gradle.kts",
+      "gradlew",
+      "gradle multi-project"
+    ],
+    "dependencies": [
+      "Reviewed project wrapper",
+      "Gradle settings and module scripts"
+    ],
+    "steps": [
+      "Resolve module paths through the settings file, including remapped directories and included builds. Identify the wrapper version and requested JVM toolchain.",
+      "Trace an exported public type to the dependency that supplies it. Check whether consumers need that dependency on their compile path or only during execution.",
+      "Use fully qualified task paths for the changed module and one downstream application. Inspect the actual dependency configuration for the failing variant."
+    ],
+    "checks": [
+      "The consumer compiles against the public surface and launches with the expected runtime libraries.",
+      "The selected test and build variants match the intended artifact."
+    ],
+    "avoid": [
+      "Avoid adding a dependency to every subproject or forcing a global version before identifying the conflicting path."
+    ]
+  },
+  {
+    "id": "project-maven",
+    "title": "Maven reactor selection",
+    "category": "Projects",
+    "when": "A Maven build works only after a developer has installed sibling artifacts locally.",
+    "tags": [
+      "maven reactor",
+      "maven",
+      "pom.xml",
+      "mvnw",
+      "multi-module maven"
+    ],
+    "dependencies": [
+      "Reactor root POM",
+      "Project Maven toolchain"
+    ],
+    "steps": [
+      "Map aggregation, inheritance and dependency relationships separately. Check which modules are activated by the selected profile.",
+      "Inspect effective coordinates and ensure the consumer declares the dependency. A managed version alone does not describe the module edge.",
+      "Build the selected module together with prerequisites through the reactor. Include affected consumers in the verification set and repeat against a disposable local repository."
+    ],
+    "checks": [
+      "The correct sibling artifact comes from this build rather than a prior local installation.",
+      "The intended test phase actually ran and reports results for each selected module."
+    ],
+    "avoid": [
+      "Do not erase a shared dependency cache or install unreviewed artifacts globally to make selection pass."
+    ]
+  },
+  {
+    "id": "project-cargo",
+    "title": "Cargo workspace feature isolation",
+    "category": "Projects",
+    "when": "A Rust crate passes collectively but fails independently or under a different feature set.",
+    "tags": [
+      "cargo workspace",
+      "cargo.toml",
+      "cargo.lock",
+      "workspace.dependencies",
+      "cargo features"
+    ],
+    "dependencies": [
+      "Workspace manifest and lockfile",
+      "Supported Rust toolchain"
+    ],
+    "steps": [
+      "Inspect workspace membership, default members, resolver and inherited dependency settings. Confirm the selected package name in workspace metadata.",
+      "Trace the feature that supplies the missing API. Check whether a sibling accidentally enables it during a combined build.",
+      "Build the package independently with its documented default and minimal supported features, then as part of the workspace and with a representative downstream consumer."
+    ],
+    "checks": [
+      "The isolated package compiles with its advertised feature set and the consumer can import the relevant API.",
+      "The workspace checks include packages omitted by default selection."
+    ],
+    "avoid": [
+      "Do not enable every feature as a substitute for verifying supported combinations."
+    ]
+  },
+  {
+    "id": "project-cmake",
+    "title": "CMake target exports",
+    "category": "Projects",
+    "when": "A native library builds in-tree but installed consumers cannot locate headers or link symbols.",
+    "tags": [
+      "cmake",
+      "cmakelists.txt",
+      "cmakepresets.json",
+      "find_package",
+      "cmake install"
+    ],
+    "dependencies": [
+      "CMake project and toolchain",
+      "Independent consumer project"
+    ],
+    "steps": [
+      "Trace exported headers, compile requirements and link dependencies from the target used by consumers. Distinguish public usage requirements from private build details.",
+      "Keep source-tree paths and installed include paths separate. Configure out of tree and install into a temporary prefix.",
+      "Move the prefix, configure a fresh downstream consumer against it and compile a small program using the documented exported target."
+    ],
+    "checks": [
+      "The consumer builds without absolute paths to the source or previous build directory.",
+      "The executable can locate its runtime dependencies for the selected configuration."
+    ],
+    "avoid": [
+      "Avoid global include paths that conceal missing target-level requirements."
+    ]
+  },
+  {
+    "id": "project-compose",
+    "title": "Compose service topology",
+    "category": "Projects",
+    "when": "A multi-service local stack needs reproducible startup and dependency recovery.",
+    "tags": [
+      "docker compose",
+      "docker-compose.yml",
+      "compose.yaml",
+      "compose.yml",
+      "depends_on",
+      "service_healthy"
+    ],
+    "dependencies": [
+      "Reviewed Compose configuration",
+      "Disposable project namespace"
+    ],
+    "steps": [
+      "Map internal service addresses separately from host-published ports. Review resolved settings privately for unexpected shared volumes or host bindings.",
+      "Define readiness around a useful dependency operation. Where supported, gate dependent startup on a passing health check. Handle temporary connection loss after startup in the client.",
+      "Start the isolated stack with clean state, then interrupt only a disposable dependency and observe bounded retry and recovery."
+    ],
+    "checks": [
+      "The stack starts from empty test storage without manual delays.",
+      "A service reconnects after replacement and unrelated stacks remain untouched."
+    ],
+    "avoid": [
+      "Avoid using localhost for another container or removing volumes outside the test project."
+    ]
+  },
+  {
+    "id": "project-kubernetes",
+    "title": "Kubernetes rollout preflight",
+    "category": "Projects",
+    "when": "A containerized application needs a reviewed workload and service configuration before rollout.",
+    "tags": [
+      "kubernetes",
+      "k8s",
+      "helm chart",
+      "chart.yaml",
+      "kustomization.yaml",
+      "kubectl"
+    ],
+    "dependencies": [
+      "Rendered manifests without secret values",
+      "Target namespace and workload requirements"
+    ],
+    "steps": [
+      "Compare workload selectors, pod labels and service selectors. Follow the service target port to the actual process listener.",
+      "Separate slow startup, traffic readiness and process health. Check that an optional provider outage cannot cause all replicas to restart.",
+      "Calculate peak replicas during rollout and compare with resource limits and storage constraints. Flag any overlap that would violate single-writer assumptions."
+    ],
+    "checks": [
+      "Rendered objects reference the intended namespace, immutable image and configuration names.",
+      "An isolated rollout plan covers failed readiness, termination of active requests and safe reversion."
+    ],
+    "avoid": [
+      "Keep cluster changes behind explicit authorization. A rolling update can briefly run two versions against the same data."
+    ]
+  },
+  {
+    "id": "project-serverless",
+    "title": "Serverless event handling",
+    "category": "Projects",
+    "when": "A short-lived function can receive retries, duplicated events or partial batch failures.",
+    "tags": [
+      "serverless",
+      "lambda function",
+      "cloud functions",
+      "function trigger",
+      "event source mapping",
+      "cold start"
+    ],
+    "dependencies": [
+      "Trigger contract and retry policy",
+      "Local event fixtures"
+    ],
+    "steps": [
+      "Identify the stable event identifier and whether the trigger acknowledges individual records or entire batches. Decide where durable processing state belongs.",
+      "Make repeated delivery safe across a crash between the external effect and acknowledgment. Use an idempotency key at the effect boundary when supported.",
+      "Exercise duplicate, delayed and malformed events using a local substitute. Bound downstream waits below the invocation deadline and isolate request state from reused resources."
+    ],
+    "checks": [
+      "Repeated delivery produces one intended effect, and a failed batch member is recoverable.",
+      "A subsequent invocation cannot observe the previous caller’s private data."
+    ],
+    "avoid": [
+      "Do not depend on warm process memory for durable deduplication."
+    ]
+  },
+  {
+    "id": "project-static-content",
+    "title": "Static content generation",
+    "category": "Projects",
+    "when": "A content-driven site transforms source documents into routes, indexes and cross-links.",
+    "tags": [
+      "static site generator",
+      "markdown site",
+      "documentation site",
+      "static site",
+      "frontmatter",
+      "content collection"
+    ],
+    "dependencies": [
+      "Content source directory",
+      "Generator configuration"
+    ],
+    "steps": [
+      "Derive the route for each document from slug, locale, version and draft flags. Detect duplicate output paths after applying the target hosting rules.",
+      "Generate fixtures covering a renamed heading, missing metadata, draft page, relative image and nested link. Build from an empty output folder using release settings.",
+      "Inspect generated links, anchor fragments, navigation, search results and feeds against the final set of published documents."
+    ],
+    "checks": [
+      "Each published document has one canonical route and all internal references resolve.",
+      "Draft or removed content is absent from generated pages, feeds and indexes."
+    ],
+    "avoid": [
+      "Avoid verifying links only in the development preview, where unpublished pages or old files may still resolve."
+    ]
+  },
+  {
+    "id": "project-library",
+    "title": "Library publication preflight",
+    "category": "Projects",
+    "when": "A reusable package is being prepared for distribution to external consumers.",
+    "tags": [
+      "publish package",
+      "library release",
+      "package release",
+      "semantic versioning",
+      "publish library",
+      "package exports"
+    ],
+    "dependencies": [
+      "Last released public surface",
+      "Locally built candidate archive"
+    ],
+    "steps": [
+      "Compare supported imports, signatures, default behavior, errors and required runtimes with the last release. Classify changes under the package’s compatibility policy.",
+      "Inspect the exact file inventory, license notices, version and registry destination. Exclude credentials, private fixtures and workspace-only paths.",
+      "Install the archive in a minimal downstream project and exercise documented public entry points, including types or metadata. Prepare migration notes for changed behavior."
+    ],
+    "checks": [
+      "The clean consumer passes using only declared dependencies and the candidate’s public surface.",
+      "The proposed release identifies the reviewed artifact digest and any breaking changes."
+    ],
+    "avoid": [
+      "Packaging is a local check. Publishing, signing and pushing release tags require separate authorization."
+    ]
+  },
+  {
+    "id": "project-sdk",
+    "title": "Generated SDK compatibility",
+    "category": "Projects",
+    "when": "A client SDK must stay aligned with an evolving API across generated releases.",
+    "tags": [
+      "sdk",
+      "openapi generator",
+      "generated client",
+      "client library",
+      "publish sdk",
+      "sdk release"
+    ],
+    "dependencies": [
+      "Pinned API description and generator",
+      "Sanitized example responses"
+    ],
+    "steps": [
+      "Record the schema revision, generator version, templates and options. Separate generated output from handwritten extension points.",
+      "Generate into a temporary directory and compare public names, optional fields, enum handling and error types with the released SDK.",
+      "Compile a sample consumer against the packaged candidate. Use a local transport fixture to inspect request encoding, pagination, timeout behavior and unknown response fields."
+    ],
+    "checks": [
+      "A second generation has no unexplained changes and the previous usage example still works or has migration guidance.",
+      "The candidate sends the expected wire representation and can be tested without live credentials."
+    ],
+    "avoid": [
+      "Avoid manually patching generated files or publishing before the API revision is approved."
+    ]
+  },
+  {
+    "id": "project-ci-selection",
+    "title": "Change-aware CI test selection",
+    "category": "Projects",
+    "when": "A large repository needs fast pull-request feedback without skipping affected consumers.",
+    "tags": [
+      "affected tests",
+      "test selection",
+      "targeted tests",
+      "ci path filters",
+      "changed files",
+      "selective ci"
+    ],
+    "dependencies": [
+      "Base and head revisions",
+      "Dependency graph and test inventory"
+    ],
+    "steps": [
+      "Resolve the merge base and inspect added, removed and renamed paths. Map both sides of each rename to owning packages and their transitive consumers.",
+      "Expand shared configuration, lockfile, schema and generator changes to the affected build families. Use a conservative broader set for unknown files or missing history.",
+      "Produce a reviewable plan listing selected checks and reasons. Exercise the selector against fixture changes to a leaf, shared library, deleted module and root configuration."
+    ],
+    "checks": [
+      "A shared interface change selects downstream compatibility tests and a docs edit selects the intended documentation checks.",
+      "Missing comparison history never yields a misleading empty success. Required checks retain a visible outcome."
+    ],
+    "avoid": [
+      "Do not skip mandatory release validation based on a narrow pull-request filter."
+    ]
+  }
+]

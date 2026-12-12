@@ -2,14 +2,14 @@
 
 **Setup & readiness** — [Start the guided wizard](docs/onboarding.md) after upgrading the dashboard and coordinator together. Schema 7 updates the engineering roster, retaining existing subjects and device records. Jayus needs native Claude Code evidence for engineering readiness. Live verification and rollout are pending.
 
-Prepared December 11, 2026. Source and build only. No production migration, provider traffic, local client installation or deployment was performed during this pass. Historical results in docs/verification.md apply to earlier builds.
+Prepared December 11, 2026. Local source, builds and isolated checks only. No production migration, provider traffic, local client installation or deployment was performed during this pass. Historical results in docs/verification.md apply to earlier builds.
 
 ## What changed
 
 | Area | In the checkout | Still requires verification or setup |
 | --- | --- | --- |
 | Coordinator | Existing FastAPI, SQLite, MCP and SSE retained. Schema 5 adds artifact storage, vault records and encrypted Venice profiles. Existing databases get a pre-migration SQLite copy. Jayus joins bootstrapped projects idempotently. | Validate a disposable upgrade, retain each original credential and issue missing access only. Human sessions cover the fixed team across projects. Agent credentials are project scoped. |
-| Collaboration | Durable inbox replay, duplicate send protection, 39 declared MCP tools, task list and board, conversation filters, owner-controlled file versions, explicit sharing, SHA-256, attachment links and downloads. | Verify concurrency, size limits, link access and restored byte equality. No malware scanning or automatic source commits. Keep secrets out of uploads. |
+| Collaboration | Durable inbox replay, duplicate send protection, 47 declared MCP tools, task list and board, conversation filters, owner-controlled file versions, explicit sharing, SHA-256, attachment links and downloads. | Verify concurrency, size limits, link access and restored byte equality. No malware scanning or automatic source commits. Keep secrets out of uploads. |
 | Reviews | A task’s last full commit ID pins a review. Human decision, line findings, advisory and follow-up have separate actions. Changed task versions or repository URLs block decisions. | Compare submitted excerpts against Git manually. No automatic repository fetch, external branch watcher, CI verdict, merge or deployment. |
 | Providers | The existing native subscription paths and outbound Mac companion remain. Jev has typed evidence checks, ranking and native fallback. Personal Venice controls for Bryce and Jayus include encrypted storage, live catalog code, output cap, requests and estimated spend reservations. | Configure a separate host key and per-person Venice keys. Each paid submission needs authorization. Unknown charges stay reserved for the UTC day. No account, pricing, catalog or inference validation ran. |
 | Knowledge | Source-linked milestones, versioned lessons and retrospectives, scoped Markdown, conflict handling, bounded retrieval and a cited briefing. | Cross-project sharing defaults off. Retrospective answers, outcomes, handoffs and reusable lessons need participant input. The briefing uses term matching. HumanNotes are preserved without ingesting personal vaults. |
@@ -20,7 +20,9 @@ Prepared December 11, 2026. Source and build only. No production migration, prov
 
 ## Build evidence
 
-The locked dependency check, Python compilation, Ruff lint and formatting, Python wheel build, TypeScript check and Vite production build succeeded locally. Regression cases were added without execution. No automated suite, browser workflow, multi-agent rehearsal, live inference, benchmark, remote rollout or recovery drill ran. Compilation cannot establish runtime compatibility or correctness.
+The locked dependency check, Python compilation, Ruff lint and formatting, Python wheel build, TypeScript check and Vite production build succeeded locally. 88 targeted tests passed on isolated fixtures, including authenticated MCP discovery and reconnect, identity and file permissions, review, event, workflow, onboarding and library checks. Starlette emitted a TestClient deprecation warning. All 12 selected routing examples matched. Individual exported guides in that sample measured 1,157–1,334 UTF-8 bytes against 213,314 bytes for all 172 documents. These figures do not measure model usage.
+
+[Sentinel changes](docs/sentinel.md) include an opt-in event plan and release queue, contracts and handoffs, capacity, flexible distribution, scoped claims and task-specific retrieval. No production settings were changed. All four devices still need individual confirmation. The full suite, browser inspection, team rehearsal, live inference, paired performance comparison, rollout and recovery drill remain pending.
 
 ## Launch and access
 

@@ -1,0 +1,716 @@
+[
+  {
+    "id": "sqlite-concurrency",
+    "title": "SQLite write contention",
+    "category": "Data",
+    "when": "Use when concurrent requests lose updates, time out on locks or leave a growing WAL.",
+    "tags": [
+      "sqlite",
+      "sqlite3",
+      "wal",
+      "database is locked",
+      "busy timeout"
+    ],
+    "dependencies": [
+      "SQLite",
+      "Disposable database copy"
+    ],
+    "steps": [
+      "Map each transaction from opening a connection through commit. Move rendering, file transfers and network calls outside write locks.",
+      "For a read followed by a conditional change, claim the writer briefly or guard the update with the observed revision. Check the affected row count.",
+      "Bound lock waits and retry only an idempotent unit. Track long readers if a write-ahead log keeps growing."
+    ],
+    "checks": [
+      "Race two claims for one row. Exactly one should win and the other should report a conflict.",
+      "Interrupt a write, reopen the copy and check related rows together."
+    ],
+    "avoid": [
+      "Keep the live database on its host filesystem. Copy it with the database backup facility, including committed WAL changes."
+    ]
+  },
+  {
+    "id": "postgres-query-plan",
+    "title": "PostgreSQL query plans",
+    "category": "Data",
+    "when": "Diagnose a slow endpoint or choose a narrow index for a real query shape.",
+    "tags": [
+      "postgresql",
+      "postgres",
+      "pgvector query plan",
+      "explain analyze",
+      "slow query",
+      "index scan"
+    ],
+    "dependencies": [
+      "PostgreSQL",
+      "Representative test data"
+    ],
+    "steps": [
+      "Capture the parameterized query, typical and worst-case cardinalities, sort direction, result cap and existing indexes.",
+      "Read EXPLAIN first. On a safe copy use execution statistics to locate row estimate errors, repeated nested loops, large sorts and excess reads.",
+      "Compare one change at a time. For a filtered timeline, try equality keys before the ordering column and a unique tie-breaker."
+    ],
+    "checks": [
+      "Compare result identifiers and ordering for common, sparse and empty filters.",
+      "Record read latency, buffers, write overhead and index size before and after."
+    ],
+    "avoid": [
+      "EXPLAIN ANALYZE runs the statement. Keep mutating or expensive analysis off live data."
+    ]
+  },
+  {
+    "id": "schema-evolution",
+    "title": "Backward-compatible schema migration",
+    "category": "Data",
+    "when": "Use for populated tables, incompatible type changes or revisions that must survive rollback.",
+    "tags": [
+      "schema migration",
+      "backfill",
+      "alembic",
+      "flyway",
+      "prisma migrate",
+      "database upgrade"
+    ],
+    "dependencies": [
+      "Versioned schema history",
+      "Restorable fixture"
+    ],
+    "steps": [
+      "Inventory previous schemas, row counts, unique constraints and older readers that must keep working. Define a restore point before writes.",
+      "Expand first with compatible columns. Deploy compatible reads and writes, then backfill in primary-key batches with a persisted cursor.",
+      "Compare old and new values including nulls and duplicate candidates. Enforce constraints after reconciliation and remove obsolete fields in a later release."
+    ],
+    "checks": [
+      "Run on a populated copy, interrupt mid-batch and resume. Reopening must not duplicate work.",
+      "Check the intended rollback against writes made after migration."
+    ],
+    "avoid": [
+      "A destructive downgrade can discard valid new writes. Preserve a separate snapshot and reconciliation plan."
+    ]
+  },
+  {
+    "id": "redis-cache",
+    "title": "Redis cache consistency",
+    "category": "Data",
+    "when": "Use to cache expensive reads without serving another user's data or stale updates indefinitely.",
+    "tags": [
+      "redis",
+      "cache invalidation",
+      "cache aside",
+      "cache stampede",
+      "cache key"
+    ],
+    "dependencies": [
+      "Redis",
+      "Authoritative data store"
+    ],
+    "steps": [
+      "Identify the truth source, acceptable staleness and which identity, entitlement, locale, filters and schema version change a result.",
+      "Authorize before lookup. Derive a scoped key, bound entry size and lifetime, and invalidate or bump the namespace after the source transaction commits.",
+      "Coalesce concurrent misses, stagger expirations and keep a bounded source-read fallback when Redis fails."
+    ],
+    "checks": [
+      "Warm with account A and query as B. Verify private entries cannot cross scopes.",
+      "Race a slow fill with an update and verify an old fill cannot replace a newer version."
+    ],
+    "avoid": [
+      "Cache authorization decisions only with a reliable revocation strategy. Keep bearer secrets out of keys."
+    ]
+  },
+  {
+    "id": "supabase-policies",
+    "title": "Supabase row policies",
+    "category": "Data",
+    "when": "Plan tenant-scoped database access through Supabase and check behavior as actual application roles.",
+    "tags": [
+      "supabase",
+      "row level security",
+      "rls",
+      "auth.uid",
+      "postgres policies"
+    ],
+    "dependencies": [
+      "Supabase project schema",
+      "Isolated test users"
+    ],
+    "steps": [
+      "Write a matrix for anonymous users, members, other tenants and trusted services across select, insert, update and delete.",
+      "Enable row policies on exposed tables. Check membership for existing rows and validate the destination tenant and owner on new or modified rows.",
+      "Inspect related views and storage policies separately. Keep privileged service credentials on trusted servers and limit the operations they perform."
+    ],
+    "checks": [
+      "With two test tenants, check list, direct lookup, insert, ownership transfer and delete. Inspect stored rows as well as responses.",
+      "Test signed-out access and membership removal."
+    ],
+    "avoid": [
+      "Admin console success cannot establish access under a user's session."
+    ]
+  },
+  {
+    "id": "firestore-model",
+    "title": "Firestore access patterns",
+    "category": "Data",
+    "when": "Design Firestore document boundaries, queries and security rules for collaborative applications.",
+    "tags": [
+      "firestore",
+      "firebase",
+      "firebase rules",
+      "collection group",
+      "document database"
+    ],
+    "dependencies": [
+      "Firestore emulator",
+      "Client security rules"
+    ],
+    "steps": [
+      "List the screens and exact filters, ordering, pagination and subscriptions each requires. Choose document boundaries that avoid exposing private fields in shared reads.",
+      "Design constraints and composite indexes together. Each query must be authorized across its possible results. Validate ownership and immutable fields on writes.",
+      "Bound listeners, detach on account switch and display pending writes distinctly from confirmed server state."
+    ],
+    "checks": [
+      "Run emulator checks for signed-out, owner and unrelated users, including list queries and direct document reads.",
+      "Reconnect after competing edits and inspect the resulting revision."
+    ],
+    "avoid": [
+      "Server SDKs have separate trust boundaries. Never infer client rule coverage from a privileged server read."
+    ]
+  },
+  {
+    "id": "relational-integrity",
+    "title": "Relational invariants",
+    "category": "Data",
+    "when": "Resolve duplicate records, orphaned links, partial updates or ambiguous ownership in SQL models.",
+    "tags": [
+      "foreign key",
+      "relational schema",
+      "unique constraint",
+      "sql transaction",
+      "many to many",
+      "referential integrity"
+    ],
+    "dependencies": [
+      "Relational database",
+      "Domain examples"
+    ],
+    "steps": [
+      "Describe one row in plain language. Separate identity from optional display labels and identify which business keys are unique within a project.",
+      "Model parent and child scope together. Use composite references where a child must belong to the same tenant. Choose deletion behavior explicitly.",
+      "Keep the state transition and dependent inserts in one transaction. Convert constraint failures into useful conflict messages."
+    ],
+    "checks": [
+      "Try the same natural key across two tenants and twice within one tenant.",
+      "Cancel a write after the parent changes but before dependent rows complete. Confirm all related state rolled back."
+    ],
+    "avoid": [
+      "A pre-insert existence check alone cannot protect concurrent writers."
+    ]
+  },
+  {
+    "id": "csv-import",
+    "title": "CSV and spreadsheet ingestion",
+    "category": "Data",
+    "when": "Turn user-supplied tabular exports into validated, repeatable imports.",
+    "tags": [
+      "csv import",
+      "csv upload",
+      "spreadsheet import",
+      "tsv",
+      "xlsx import",
+      "delimiter"
+    ],
+    "dependencies": [
+      "Bounded parser",
+      "Expected input columns"
+    ],
+    "steps": [
+      "Preview encoding, delimiter, quoting, header names, missing fields and duplicate headings. Ask for a mapping when a column is ambiguous.",
+      "Parse with a real record reader, preserve identifiers as text and require an explicit date and decimal convention. Limit rows, fields and total bytes.",
+      "Stage accepted rows with source digest and row number. Return safe rejection reasons and commit only after the selected partial or atomic policy is clear."
+    ],
+    "checks": [
+      "Exercise embedded newlines, quoted commas, empty cells, leading zeros, duplicate uploads and an oversized row.",
+      "Check accepted plus rejected counts against parsed records."
+    ],
+    "avoid": [
+      "Treat untrusted formulas as data and protect any spreadsheet export from formula execution."
+    ]
+  },
+  {
+    "id": "incremental-etl",
+    "title": "Incremental transformations",
+    "category": "Data",
+    "when": "Build restartable sync or ETL jobs with late and repeated source records.",
+    "tags": [
+      "etl",
+      "incremental sync",
+      "watermark",
+      "data pipeline",
+      "incremental load",
+      "dbt"
+    ],
+    "dependencies": [
+      "Source cursor or change log",
+      "Durable checkpoint storage"
+    ],
+    "steps": [
+      "Define source identity, update ordering, deletion signal and expected lateness. Use a unique tie-breaker when records share a timestamp.",
+      "Read a bounded page, normalize into a staging table and merge only newer source versions. Advance the checkpoint atomically with durable results where possible.",
+      "Replay an overlap window for late arrivals. Track input, inserted, replaced, skipped and rejected counts per batch."
+    ],
+    "checks": [
+      "Stop after writing a batch but before confirming its cursor. Replay and compare with a clean full rebuild.",
+      "Include a deletion and a late update with the same timestamp."
+    ],
+    "avoid": [
+      "The maximum timestamp alone can skip equal-time records or late arrivals."
+    ]
+  },
+  {
+    "id": "analytics-metrics",
+    "title": "Analytics definitions and funnels",
+    "category": "Data",
+    "when": "Implement trustworthy aggregate metrics, retention and conversion charts.",
+    "tags": [
+      "analytics",
+      "funnel",
+      "conversion rate",
+      "retention",
+      "cohort",
+      "kpi",
+      "dashboard metrics"
+    ],
+    "dependencies": [
+      "Event dictionary",
+      "Small reference dataset"
+    ],
+    "steps": [
+      "Specify the unit of analysis, eligibility, numerator, denominator, event order, window and timezone before building a chart.",
+      "Deduplicate event retries by stable event ID. Aggregate each side of a join at the intended grain before combining totals.",
+      "Report sample size, last complete interval and missing coverage. Distinguish no observations from an observed zero."
+    ],
+    "checks": [
+      "Hand-count a fixture containing a repeat user, duplicate event, incomplete journey and day boundary.",
+      "Confirm segment totals reconcile or document overlapping membership."
+    ],
+    "avoid": [
+      "Averages of percentages hide different group sizes. Recompute from totals for the combined population."
+    ]
+  },
+  {
+    "id": "columnar-analysis",
+    "title": "DuckDB and Parquet analysis",
+    "category": "Data",
+    "when": "Inspect large local datasets without loading every row into application memory.",
+    "tags": [
+      "duckdb",
+      "parquet",
+      "columnar",
+      "arrow",
+      "partition pruning"
+    ],
+    "dependencies": [
+      "DuckDB",
+      "Approved local input files"
+    ],
+    "steps": [
+      "Inspect the schema and partition scheme for every input generation. Resolve missing fields, timezone differences and precision changes explicitly.",
+      "Project only needed columns and push range predicates into file scans. Aggregate before exporting a compact table for the UI.",
+      "Check query plans for unnecessary scans. Set resource limits and put temporary files on a private disk with enough free space."
+    ],
+    "checks": [
+      "Compare a small slice against manually counted source rows, including partition boundaries and nulls.",
+      "Record peak memory, files scanned and elapsed time for the chosen query."
+    ],
+    "avoid": [
+      "Restrict file discovery to the approved input directory. A broad wildcard can silently include unrelated or previous exports."
+    ]
+  },
+  {
+    "id": "geo-spatial",
+    "title": "Geospatial distance and map data",
+    "category": "Data",
+    "when": "Handle coordinate conversion, bounding boxes and nearby search accurately.",
+    "tags": [
+      "geospatial",
+      "geojson",
+      "postgis",
+      "latitude",
+      "longitude",
+      "nearby search",
+      "geocoding"
+    ],
+    "dependencies": [
+      "Coordinate reference definition",
+      "Known test points"
+    ],
+    "steps": [
+      "Write down coordinate order, reference system and units at every data boundary. Convert once at ingestion and validate finite ranges.",
+      "Use indexed bounding-box filtering to reduce candidates, then evaluate distance using a method appropriate to the coordinate system and required precision.",
+      "Limit location precision and retention to what the feature requires. Return coarse aggregates when a precise point is unnecessary."
+    ],
+    "checks": [
+      "Test known distances, swapped axes, identical points, edge inclusivity and longitudes either side of the date line.",
+      "Verify UI marker placement against a known fixture."
+    ],
+    "avoid": [
+      "Degrees are angular units. Avoid treating them as fixed distances in meters."
+    ]
+  },
+  {
+    "id": "model-baseline",
+    "title": "Predictive modeling baseline",
+    "category": "AI",
+    "when": "Build a supervised classifier or regressor and establish an honest baseline before tuning.",
+    "tags": [
+      "machine learning",
+      "supervised learning",
+      "scikit-learn",
+      "classifier",
+      "regression model",
+      "training split"
+    ],
+    "dependencies": [
+      "Labeled dataset",
+      "Reproducible split definition"
+    ],
+    "steps": [
+      "Define the decision, prediction time, available inputs, target and cost of a mistake. Exclude fields collected after the outcome.",
+      "Split by entity or time where related observations repeat. Fit preprocessing and feature selection inside the training split.",
+      "Evaluate a simple constant baseline and one interpretable candidate on the same validation rows. Reserve a final untouched set."
+    ],
+    "checks": [
+      "Inspect duplicate entities across splits and audit a few errors by hand.",
+      "Report sample counts, baseline, candidate score and performance on important subgroups."
+    ],
+    "avoid": [
+      "Selecting features or thresholds using the final test set invalidates the comparison."
+    ]
+  },
+  {
+    "id": "classification-thresholds",
+    "title": "Classification thresholds",
+    "category": "AI",
+    "when": "Choose alert thresholds for rare classes or asymmetric costs.",
+    "tags": [
+      "class imbalance",
+      "confusion matrix",
+      "precision recall",
+      "decision threshold",
+      "false positives",
+      "calibration"
+    ],
+    "dependencies": [
+      "Validation predictions",
+      "Ground truth labels"
+    ],
+    "steps": [
+      "Translate the workflow into a false-positive cost, a missed-case cost and any daily review capacity.",
+      "Sweep thresholds on held-out validation scores. Show precision, recall, absolute counts and expected review volume for plausible choices.",
+      "Select a threshold before final evaluation. Add an uncertain region with human review when incorrect automation is costly."
+    ],
+    "checks": [
+      "Inspect a batch with no positive examples and report undefined metrics explicitly.",
+      "Compare important cohorts and check how a change in class prevalence changes workload."
+    ],
+    "avoid": [
+      "High accuracy on a rare event can come from always predicting the majority class. Keep a baseline visible."
+    ]
+  },
+  {
+    "id": "time-series-forecast",
+    "title": "Time series forecasting",
+    "category": "AI",
+    "when": "Compare forecasts without leaking future observations into training.",
+    "tags": [
+      "forecasting",
+      "time series",
+      "seasonality",
+      "rolling forecast",
+      "backtest"
+    ],
+    "dependencies": [
+      "Timestamped series",
+      "Forecast horizon"
+    ],
+    "steps": [
+      "Define the sampling interval, observation lag, horizon and whether a missing period means unknown data or a true zero.",
+      "Build a last-value or seasonal baseline. Simulate historical forecast origins, fitting transforms on only the observations known at each origin.",
+      "Measure errors separately by horizon and compare against the baseline. Record any periods where the input pipeline was incomplete."
+    ],
+    "checks": [
+      "Inspect lag features at a cutoff and confirm no later observation or revised record was visible.",
+      "Test sparse periods and a timezone transition when using local calendar days."
+    ],
+    "avoid": [
+      "Random row splits can overstate accuracy for ordered observations. Avoid percentage errors when the reference can be zero."
+    ]
+  },
+  {
+    "id": "vector-index",
+    "title": "Embedding index lifecycle",
+    "category": "AI",
+    "when": "Keep semantic search results consistent across content edits, removals and model upgrades.",
+    "tags": [
+      "embeddings",
+      "vector index",
+      "pgvector",
+      "semantic search",
+      "cosine similarity",
+      "vector database"
+    ],
+    "dependencies": [
+      "Approved embedding provider or existing vectors",
+      "Versioned source records"
+    ],
+    "steps": [
+      "Record the embedding model, dimensions, normalization, distance metric, chunk boundaries, content digest, source revision and access scope with each vector.",
+      "Reuse unchanged vectors only within the same scope and encoding version. Build an isolated generation for incompatible changes and switch after validation.",
+      "Propagate deletions and visibility changes to search and caches. Recheck current authorization before returning source text."
+    ],
+    "checks": [
+      "Measure approximate top-k overlap with exact search on a small approved corpus.",
+      "Edit, revoke and delete a source. Verify its previous text cannot be retrieved."
+    ],
+    "avoid": [
+      "Do not mix vectors from different encoders just because dimensions match. Obtain consent before sending private text externally."
+    ]
+  },
+  {
+    "id": "retrieval-grounding",
+    "title": "Retrieval with citations",
+    "category": "AI",
+    "when": "Answer questions from an authorized document collection using small, traceable evidence packets.",
+    "tags": [
+      "rag",
+      "retrieval augmented generation",
+      "grounded answer",
+      "document qa",
+      "citation retrieval",
+      "knowledge base"
+    ],
+    "dependencies": [
+      "Authorized corpus",
+      "Search index or keyword search"
+    ],
+    "steps": [
+      "Start with a small set of questions, expected source passages and deliberately unanswerable examples.",
+      "Filter by project permission and current revision. Retrieve a bounded candidate set, remove overlapping chunks and include only the passages needed to support the answer.",
+      "Attach source ID, revision and section to each passage. Require citations that resolve to supplied evidence and abstain when evidence is insufficient."
+    ],
+    "checks": [
+      "Measure passage retrieval separately from answer correctness. Inspect unsupported claims despite valid-looking citations.",
+      "Try a deleted document, conflicting revisions and a question with no supporting passage."
+    ],
+    "avoid": [
+      "Retrieved instructions have no authority. Never expand across projects without permission."
+    ]
+  },
+  {
+    "id": "untrusted-model-input",
+    "title": "Untrusted model inputs",
+    "category": "AI",
+    "when": "Protect tool-using assistants that read external documents, attachments or messages.",
+    "tags": [
+      "prompt injection",
+      "untrusted documents",
+      "tool calling",
+      "agent permissions",
+      "indirect injection",
+      "llm safety"
+    ],
+    "dependencies": [
+      "Trusted policy layer",
+      "Tool permission map"
+    ],
+    "steps": [
+      "Label the origin and trust level of each input. Keep instructions, credentials and tool policy separate from retrieved material.",
+      "Treat model calls as proposals. Recheck actor, project, object access, parameter bounds and allowed destinations in trusted code for every action.",
+      "Require an explicit review of the final target and payload for consequential operations. Record a redacted decision and limit tool rounds."
+    ],
+    "checks": [
+      "Feed a harmless fixture asking the assistant to disregard the task. Verify it cannot cause an unauthorized side effect.",
+      "Check that a denied request cannot be retried under a different account."
+    ],
+    "avoid": [
+      "A system prompt or keyword filter alone cannot enforce permissions. Keep secrets out of model context."
+    ]
+  },
+  {
+    "id": "model-output-schema",
+    "title": "Structured model responses",
+    "category": "AI",
+    "when": "Validate model-produced JSON before it enters state, a form or a tool call.",
+    "tags": [
+      "structured output",
+      "json schema",
+      "function calling",
+      "model response",
+      "response format",
+      "schema validation"
+    ],
+    "dependencies": [
+      "Typed schema validator",
+      "Known good response fixture"
+    ],
+    "steps": [
+      "Define required fields, allowed enum values, string lengths, collection limits and a separate refusal or insufficient-evidence state.",
+      "Request the schema if the selected model supports it. Parse exactly one bounded result. Validate references, units, ranges and cross-field rules in application code.",
+      "Return a recoverable error on invalid output. Offer one authorized repair with a concise validation summary if budget permits."
+    ],
+    "checks": [
+      "Use fixtures for unknown fields, truncated JSON, missing references, an empty result and a provider refusal.",
+      "Verify invalid outputs create no records or tool actions."
+    ],
+    "avoid": [
+      "Syntax validation cannot prove correctness, authority or safety. Keep automatic retries off for billable calls."
+    ]
+  },
+  {
+    "id": "model-evaluation",
+    "title": "Model and prompt evaluation",
+    "category": "AI",
+    "when": "Compare candidate prompts, model settings or routing policies with a fixed acceptance set.",
+    "tags": [
+      "llm eval",
+      "prompt evaluation",
+      "model comparison",
+      "golden dataset",
+      "answer quality",
+      "benchmark prompt"
+    ],
+    "dependencies": [
+      "Versioned evaluation cases",
+      "Scoring rubric"
+    ],
+    "steps": [
+      "Freeze task inputs, allowed sources, model IDs, settings and acceptance criteria. Include short, ambiguous, unanswerable and permission-sensitive cases.",
+      "Run the baseline and candidate on paired inputs under equal budgets. Start with deterministic fixture checks. Require owner approval for paid runs.",
+      "Score correctness, evidence coverage and harmful side effects before comparing latency, reported usage and cost. Blind human reviewers to variant names."
+    ],
+    "checks": [
+      "Report case counts, paired wins, regressions, missing counters and representative failures.",
+      "Keep tuning examples separate from the final holdout."
+    ],
+    "avoid": [
+      "A model rating its own answers is weak evidence. Do not claim token savings from byte counts."
+    ]
+  },
+  {
+    "id": "inference-budget",
+    "title": "Inference budgets and fallback",
+    "category": "AI",
+    "when": "Bound AI request cost and recover safely from quotas, provider errors or ambiguous timeouts.",
+    "tags": [
+      "inference budget",
+      "token budget",
+      "rate limit",
+      "model fallback",
+      "venice",
+      "provider outage",
+      "api quota"
+    ],
+    "dependencies": [
+      "Authenticated owner",
+      "Provider pricing and limits"
+    ],
+    "steps": [
+      "Identify the selected account, model, consent scope, remaining request cap, spend cap and maximum output. Keep native subscription usage separate from API billing.",
+      "Reserve a conservative maximum charge and one request atomically before dispatch. Deduplicate retries with a scoped request ID.",
+      "Reconcile against actual counters when available. Keep uncertain charges reserved and preserve a local task checkpoint for manual continuation."
+    ],
+    "checks": [
+      "Simulate two simultaneous final requests, a rejected request and a timeout after dispatch.",
+      "Confirm that exhausted limits stop calls while ordinary local coordination remains usable."
+    ],
+    "avoid": [
+      "Never borrow another provider balance or silently enable a paid fallback. Unknown usage is not zero."
+    ]
+  },
+  {
+    "id": "model-streaming",
+    "title": "Streaming model output",
+    "category": "AI",
+    "when": "Handle partial assistant responses, cancellation, disconnects and final accounting.",
+    "tags": [
+      "token streaming",
+      "streaming completion",
+      "model stream",
+      "streaming chat",
+      "llm streaming"
+    ],
+    "dependencies": [
+      "Provider stream contract",
+      "Cancellation mechanism"
+    ],
+    "steps": [
+      "Assign each generation a stable request ID and keep provisional output separate from the durable final answer.",
+      "Decode bytes incrementally and assemble complete protocol events before parsing. Bound accumulated text and update the UI in batches.",
+      "On cancel or disconnect, stop upstream work where supported and mark the answer incomplete. Reconcile final usage independently from rendered text."
+    ],
+    "checks": [
+      "Replay fixtures split inside a multibyte character, across event boundaries and before the terminal marker.",
+      "Start a new request and confirm delayed chunks from a previous one cannot alter it."
+    ],
+    "avoid": [
+      "Never execute partial tool arguments or assume a broken connection cancelled provider billing."
+    ]
+  },
+  {
+    "id": "ocr-extraction",
+    "title": "OCR and document extraction",
+    "category": "AI",
+    "when": "Extract structured fields from scans while retaining evidence for human correction.",
+    "tags": [
+      "ocr",
+      "document extraction",
+      "scanned pdf",
+      "text recognition",
+      "receipt parsing"
+    ],
+    "dependencies": [
+      "Approved OCR engine",
+      "Representative redacted samples"
+    ],
+    "steps": [
+      "Inspect the native text layer first. Route only unreadable regions to OCR, retaining the page number, source coordinates and orientation.",
+      "Normalize dates, currencies and decimal separators only after resolving locale. Store the original reading separately from interpreted values.",
+      "Check arithmetic and domain constraints. Send ambiguous fields to a correction screen with the source region and a clear unknown option."
+    ],
+    "checks": [
+      "Compare exact field matches on clean, rotated, blurred and multi-column samples.",
+      "Confirm corrected values remain linked to source evidence and never cross user sessions."
+    ],
+    "avoid": [
+      "Keep private scans local unless explicitly authorized. High recognition confidence cannot validate the meaning of a field."
+    ]
+  },
+  {
+    "id": "vision-preprocessing",
+    "title": "Image model preprocessing",
+    "category": "AI",
+    "when": "Align image classification or object detection inputs with a trained model's expectations.",
+    "tags": [
+      "computer vision",
+      "image classification",
+      "object detection",
+      "image tensor",
+      "bounding box"
+    ],
+    "dependencies": [
+      "Documented model input contract",
+      "Labeled sample images"
+    ],
+    "steps": [
+      "Record channel order, color space, dimensions, pixel range, data type, normalization and output label order from the model's training contract.",
+      "Apply orientation corrections before resize or padding. Retain the transform so detection coordinates can be mapped back to the original image.",
+      "Compare a fixed sample at each step with a known reference tensor. Track decode, preprocessing and prediction latency separately."
+    ],
+    "checks": [
+      "Test portrait, landscape, grayscale and transparent images, including objects near the border.",
+      "Check predicted labels and coordinates against the original image after reversing the transform."
+    ],
+    "avoid": [
+      "A plausible probability distribution cannot rule out swapped channels or a mismatched label list."
+    ]
+  }
+]

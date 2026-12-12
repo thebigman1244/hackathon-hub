@@ -2,8 +2,11 @@ import { useEffect, useRef } from "react";
 
 export const views = [
   ["overview", "Overview", "M3 3h7v8H3zM14 3h7v4h-7zM3 15h7v6H3zM14 11h7v10h-7z"],
+  ["event", "Event plan", "M3 5h18v16H3zM3 10h18M8 3v5m8-5v5M8 15h4"],
+  ["capacity", "Team readiness", "M3 17v-4m6 4V8m6 9V4M3 21h18M16 12l2 2 4-5"],
   ["tasks", "Tasks", "M3 5l2 2 4-4M3 12l2 2 4-4M3 19l2 2 4-4M13 5h8M13 12h8M13 19h8"],
   ["distribution", "Distribute work", "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"],
+  ["contracts", "Contracts & handoffs", "M3 7h16l-4-4m6 14H5l4 4M19 7l-4 4M5 17l4-4"],
   ["messages", "Messages", "M3 4h18v13H9l-6 4zM7 9h10M7 13h6"],
   ["reviews", "Reviews", "M3 5h11v16H3zM6 3h5v4H6zM8 13l3 3L21 6"],
   ["files", "Files", "M3 20V4h7l2 3h9v13zM3 10h18"],

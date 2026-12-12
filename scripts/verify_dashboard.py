@@ -305,6 +305,7 @@ def distribution_walkthrough(page: Page, origin: str, project: str) -> None:
     expect(page.get_by_role("checkbox", name="Bryce")).to_be_checked()
     expect(page.get_by_role("checkbox", name="Nicholas")).to_be_checked()
     expect(page.get_by_role("button", name="Preview assignments")).to_be_disabled()
+    page.get_by_label("Allocation strategy").select_option("layers")
     page.get_by_label("Project brief", exact=True).fill(brief)
     page.get_by_role("button", name="Preview assignments").click()
     expect(page.get_by_role("heading", name="Review assignments")).to_be_focused()

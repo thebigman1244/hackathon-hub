@@ -55,7 +55,11 @@ a ZIP nor provisioning a subject proves a participant connected.
 
 ## Fallback and recovery
 
-Read `START_HERE.md` first. If the wizard is unavailable, preserve any
+Read `START_HERE.md` first. Keep the compact `EVENT_CARD.md` offline with your approved fixture, last handoff and current Git revision. It includes proposed times, the freeze procedure and the five-line handoff. The [full playbook](../EVENT_PLAYBOOK.md) covers transfers, release authority and recovery. The lead updates the actual schedule in the dashboard. Never assume the demo time is the submission deadline.
+
+The packs carry pointers to task-scoped Hub guidance. They install no plugins and include no model weights. Start with `task_resume` for your assigned task and fetch a referenced skill only when relevant. Recheck the full task if the packet reports truncated evidence.
+
+If the wizard is unavailable, preserve any
 working connection. Confirm the deployment address with the operator before
 using the manual MCP fallback in `SETUP.md`. The Bash and Zsh examples require
 a separately issued, project-scoped agent credential. A manual connection

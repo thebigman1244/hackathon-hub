@@ -144,6 +144,6 @@ export function Integrations({ profile, answers, edit }: Editable) {
       })}
       {!profile.options.length && <p className="muted">This profile has no optional integrations.</p>}
     </fieldset>
-    <p>Review your guidance in <a href="#tools">Tools</a>. Check existing instructions before activating new ones.</p>
+    <p>Search the skill library in <a href="#tools">Tools</a> for the current task. Guidance is available without installing a pack. Check existing hooks and instructions before adding any local integration.</p>
   </>;
 }

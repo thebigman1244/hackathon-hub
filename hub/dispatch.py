@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from . import capacity, workflow
 from .coordination import (
     MAX_RUN_MESSAGES,
     OPEN_RUN_STATES,
     WAITING_RUN_STATES,
     blocked_task_follow_ups,
+    check_task,
     dispatchable_tasks,
     mark_delivery,
     open_run,
@@ -137,6 +139,7 @@ class Dispatch:
                 project["paused"]
                 or agent["paused"]
                 or agent["capabilities"] not in {"codex", "simulator"}
+                or capacity.unavailable(db, pid, actor.id)
             ):
                 return {"run": None}
             previous = open_run(db, pid, actor.id)
@@ -159,7 +162,7 @@ class Dispatch:
                 return {"run": None}
 
             tasks = {task["id"]: task for task in entities(db, pid, "task")}
-            choices = dispatchable_tasks(tasks, actor.id)
+            choices = dispatchable_tasks(db, pid, tasks, actor.id)
             busy_task = next(
                 (
                     task
@@ -174,23 +177,49 @@ class Dispatch:
                 for message in all_messages
                 if message["recipient"] == actor.id and message["delivered_at"] is None
             ]
+            from . import event
+
+            task = choices[0] if choices and busy_task is None else None
+            selected = task or busy_task
+
+            def may_wake(item):
+                if target := item.get("task_id"):
+                    # Leave linked instructions in the inbox until their own task is claimed.
+                    return bool(
+                        selected
+                        and selected["id"] == target
+                        and workflow.eligible(db, pid, tasks, selected)
+                    )
+                return event.can_start(db, pid, busy_task or {"id": "", "kind": "feature"})
+
             instructions = [
                 item
                 for item in inbox
                 if item["origin"] == "human"
                 and item["type"] == "instruction"
                 and not item.get("dispatched_at")
+                and may_wake(item)
             ]
-            task = choices[0] if choices and busy_task is None else None
             follow_ups = blocked_task_follow_ups(tasks, all_messages, actor.id)
             wake_messages = instructions
             parked_ids = {item["id"] for items in follow_ups.values() for item in items}
+            follow_ups = {
+                tid: items
+                for tid, items in follow_ups.items()
+                if workflow.eligible(db, pid, tasks, tasks[tid])
+            }
             messages = wake_messages + [
-                item for item in inbox if item not in instructions and item["id"] not in parked_ids
+                item
+                for item in inbox
+                if item not in instructions
+                and item["id"] not in parked_ids
+                and item["type"] != "instruction"
             ]
             if task:
                 trigger = task["updated_at"]
-                task["status"] = "in_progress"
+                original = task
+                task = {**task, "status": "in_progress"}
+                check_task(db, pid, task, original)
                 task = set_task_update(db, pid, actor.id, task, "task.dispatched")
             elif instructions:
                 trigger = instructions[0]["created_at"]
@@ -274,6 +303,8 @@ class Dispatch:
             if data.progress:
                 run["progress"] = data.progress.model_dump() | {"reported_at": now()}
             run["state"] = data.state
+            if data.state == "rate_limited":
+                capacity.hold(db, pid, actor.id)
             if data.state != "active":
                 if data.state != "uncertain":
                     run["finished_at"] = now()

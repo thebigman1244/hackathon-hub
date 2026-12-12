@@ -263,7 +263,7 @@ function Wizard({ state, center, device, request, run, reload, busy }: WizardPro
             {Object.entries(device.diagnostics).map(([key, ok]) => <div className="id-line" key={key}>
               <span>{label(key)}</span><strong className={ok ? "" : "warning-text"}>{ok ? "Passed" : "Failed"}</strong></div>)}
           </>}
-          {step === 5 && <Summary profile={profile} device={device}/>}
+          {step === 5 && <Summary profile={profile} device={device} state={state}/>}
           {Object.keys(draft).length > 0 && <small className="muted">Changing steps saves your answers. Save before leaving Setup.</small>}
           <div className="setup-footer">
             <button className="button" disabled={!index || locked} onClick={() => go(steps[index - 1])}>Back</button>

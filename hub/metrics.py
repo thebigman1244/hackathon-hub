@@ -46,7 +46,30 @@ def register_http(app, store, human):
                        count(status) reported FROM observations""",
                 (project,),
             ).fetchone()
+            queue = db.execute(
+                """WITH flow AS (
+                SELECT id,at,json_extract(detail,'$.task_id') task, json_extract(detail,'$.status') stage,
+                 lag(json_extract(detail,'$.status')) OVER(PARTITION BY json_extract(detail,'$.task_id') ORDER BY id) prev
+                FROM events WHERE project_id=? AND kind LIKE 'task.%'
+                  AND json_extract(detail,'$.status') IS NOT NULL
+                ), spans AS (
+                 SELECT at,stage,lead(at) OVER(PARTITION BY task ORDER BY id) finish,
+                 lead(stage) OVER(PARTITION BY task ORDER BY id) next_stage FROM (
+                   SELECT * FROM flow WHERE prev IS NULL OR stage<>prev
+                 )
+                ) SELECT count(*) samples,avg((julianday(finish)-julianday(at))*86400000) wait_ms
+                   FROM spans WHERE stage='ready' AND next_stage='in_progress' AND finish>=at""",
+                (project,),
+            ).fetchone()
+            timed = sum(item.get("timed_calls", 0) for item in usage)
             return {
+                "queue": dict(queue),
+                "timed_calls": timed,
+                "mean_service_ms": sum(item.get("service_ms", 0) for item in usage) / timed
+                if timed
+                else None,
+                "guidance_bytes": sum(item.get("guidance_bytes", 0) for item in usage),
+                "guidance_reads": sum(item.get("guidance_reads", 0) for item in usage),
                 "tasks": dict(work),
                 "jev": dict(jev),
                 "retrievals": sum(item.get("retrievals", 0) for item in usage),

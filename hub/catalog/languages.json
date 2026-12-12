@@ -1,0 +1,772 @@
+[
+  {
+    "id": "lang-python",
+    "title": "Python packages and data boundaries",
+    "category": "Languages",
+    "when": "Change a Python module, package entry point or data transformation.",
+    "tags": [
+      "python",
+      ".py",
+      ".pyi",
+      "pyproject.toml",
+      "pytest",
+      "asyncio"
+    ],
+    "dependencies": [
+      "Project Python interpreter",
+      "Declared dependency environment"
+    ],
+    "steps": [
+      "Compare the selected interpreter and import path with the project metadata. Find the package entry point and the smallest caller-facing test.",
+      "Translate external dictionaries into validated values before calling core logic. Distinguish absent keys from an explicit null and valid zeroes.",
+      "Use context managers for files and sessions. In async paths, keep blocking work off the event loop and let cancellation propagate."
+    ],
+    "checks": [
+      "Import from outside the source directory in the intended environment to catch missing package data and shadowed imports.",
+      "Exercise malformed input, repeated calls and cleanup after an exception using a focused fixture."
+    ],
+    "avoid": [
+      "Avoid mutable defaults shared across calls and broad exception handlers that silently substitute empty results."
+    ]
+  },
+  {
+    "id": "lang-javascript",
+    "title": "JavaScript modules and asynchronous state",
+    "category": "Languages",
+    "when": "Implement an asynchronous JavaScript operation or fix an import, ordering or cleanup problem.",
+    "tags": [
+      "javascript",
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".jsx",
+      "node.js",
+      "ecmascript",
+      "commonjs",
+      "js",
+      "nodejs"
+    ],
+    "dependencies": [
+      "Target browser or Node runtime",
+      "Project package manager"
+    ],
+    "steps": [
+      "Inspect the package module type, exports and actual consumer. Follow the existing ESM or CommonJS boundary, including the production import path.",
+      "Choose which result may commit when requests overlap. Use a request identifier for latest-wins semantics and abort superseded work where supported.",
+      "Handle rejected promises once at the owning boundary. Unregister listeners, clear timers and release pending state only for the current operation."
+    ],
+    "checks": [
+      "Resolve a newer operation before an older one and verify the older completion cannot overwrite the result or clear a newer loading state.",
+      "Exercise the built entry point in its target runtime and check for duplicate listeners after repeated setup."
+    ],
+    "avoid": [
+      "Avoid launching unobserved promises from forEach or treating every network response as a successful result."
+    ]
+  },
+  {
+    "id": "lang-typescript",
+    "title": "TypeScript contracts and narrowing",
+    "category": "Languages",
+    "when": "Change a typed package API, model data from JSON or make state transitions exhaustive.",
+    "tags": [
+      "typescript",
+      ".ts",
+      ".tsx",
+      ".mts",
+      ".cts",
+      ".d.ts",
+      "tsconfig.json",
+      "tsc",
+      "ts",
+      "tsx"
+    ],
+    "dependencies": [
+      "Workspace TypeScript compiler",
+      "Applicable tsconfig"
+    ],
+    "steps": [
+      "Locate the tsconfig and project references used by consumers. Identify which exported types and generated declarations the change affects.",
+      "Receive untrusted values as unknown. Narrow fields at runtime before constructing a discriminated union for valid application states.",
+      "Handle each state explicitly. Where the set is closed, make the default branch accept never so a new state surfaces missing handlers."
+    ],
+    "checks": [
+      "Run the workspace typecheck across affected packages and include a negative type fixture for an invalid call.",
+      "Send an unknown discriminator and an omitted optional field through the runtime decoder. Confirm both follow the contract."
+    ],
+    "avoid": [
+      "Avoid assertion casts that bypass validation, suppressing compiler errors and editing generated declarations by hand."
+    ]
+  },
+  {
+    "id": "lang-go",
+    "title": "Go concurrency and service shutdown",
+    "category": "Languages",
+    "when": "Implement concurrent work, cancellation, streaming or resource ownership in a Go module.",
+    "tags": [
+      "golang",
+      "go language",
+      "go module",
+      ".go",
+      "go.mod",
+      "go.sum",
+      "goroutine",
+      "go test",
+      "go programming",
+      "go"
+    ],
+    "dependencies": [
+      "Go toolchain matching go.mod"
+    ],
+    "steps": [
+      "Identify who creates each goroutine, who closes each channel and where the caller waits for completion. Keep worker counts bounded.",
+      "Pass context through blocking calls. For a channel send that may outlive its receiver, select between the send and context cancellation.",
+      "Close outputs after the final sender exits. Wrap errors with operation context while preserving the underlying cause for errors.Is."
+    ],
+    "checks": [
+      "Use table tests for empty input, one failure and early consumer exit. Assert completion with a timeout rather than relying on sleeps.",
+      "Run the affected Go packages with the race detector where supported. Exercise repeated cancellation and count outstanding workers."
+    ],
+    "avoid": [
+      "Avoid closing a channel from a receiver while producers remain active or returning before shared state has stopped mutating."
+    ]
+  },
+  {
+    "id": "lang-rust",
+    "title": "Rust ownership and fallible operations",
+    "category": "Languages",
+    "when": "Design a Rust crate boundary or handle borrowing, resource lifetimes and errors.",
+    "tags": [
+      "rust",
+      ".rs",
+      "Cargo.toml",
+      "Cargo.lock",
+      "cargo test",
+      "borrow checker",
+      "rustc"
+    ],
+    "dependencies": [
+      "Project Rust toolchain",
+      "Cargo workspace"
+    ],
+    "steps": [
+      "Inspect the crate features and minimum supported toolchain. Decide which inputs can be borrowed and which must live beyond the call.",
+      "Use a typed Result for expected failure. Attach context where the operation is known, keeping public error variants meaningful to callers.",
+      "Limit lock guards and mutable borrows to small scopes. Extract owned state only where an async or thread boundary actually requires it."
+    ],
+    "checks": [
+      "Check the relevant crate with the feature combinations used by deployment. Build a consumer of any changed public signature.",
+      "Test error propagation, repeated resource use and an interrupted operation. Verify invalid external input cannot trigger a panic."
+    ],
+    "avoid": [
+      "Avoid cloning large buffers merely to appease the borrow checker or holding a synchronous lock across an await."
+    ]
+  },
+  {
+    "id": "lang-java",
+    "title": "Java API compatibility and resource ownership",
+    "category": "Languages",
+    "when": "Change a Java service, library interface, record or concurrent operation.",
+    "tags": [
+      "java",
+      ".java",
+      "javac",
+      "pom.xml",
+      "mvnw",
+      "gradlew",
+      "junit"
+    ],
+    "dependencies": [
+      "Project JDK",
+      "Existing Maven or Gradle wrapper where present"
+    ],
+    "steps": [
+      "Find the effective compiler release and downstream modules. Check whether callers rely on binary compatibility, serialized fields or constructor signatures.",
+      "Separate transport objects from domain invariants. Validate nullability and collection contents before building an immutable result.",
+      "Close owned resources with try-with-resources. Give concurrent operations explicit timeouts and preserve interrupt status when translating interruption."
+    ],
+    "checks": [
+      "Build the changed module and one consuming module using the project wrapper. Compare serialized output against a known fixture.",
+      "Exercise empty collections, invalid input and a failure after resource acquisition. Confirm resources close exactly once."
+    ],
+    "avoid": [
+      "Avoid publishing a mutable collection behind a read-only getter or hiding checked exceptions inside a generic success response."
+    ]
+  },
+  {
+    "id": "lang-kotlin",
+    "title": "Kotlin nullability and structured concurrency",
+    "category": "Languages",
+    "when": "Build a Kotlin state flow, coroutine workflow or Java interoperability boundary.",
+    "tags": [
+      "kotlin",
+      ".kt",
+      ".kts",
+      "kotlinx.coroutines",
+      "suspend fun",
+      "stateflow"
+    ],
+    "dependencies": [
+      "Kotlin toolchain",
+      "Existing coroutine library for concurrent work"
+    ],
+    "steps": [
+      "Read the module target and lifecycle owner. Check platform types arriving from Java and model nullable values explicitly at that boundary.",
+      "Represent meaningful operation states with a sealed hierarchy. Give child jobs a scope that ends with their owner and inject dispatchers for blocking work.",
+      "Propagate cancellation before converting failures to domain errors. Choose whether a failed child should cancel siblings or be isolated."
+    ],
+    "checks": [
+      "Test a cancelled job, a slow old response and a successful retry using the project scheduler. Assert no late state emission.",
+      "Check Java callers or other target source sets when changing public default arguments or nullability."
+    ],
+    "avoid": [
+      "Avoid detached global jobs, forced non-null assertions on external data and catching cancellation as a normal business failure."
+    ]
+  },
+  {
+    "id": "lang-csharp",
+    "title": "C# asynchronous APIs and .NET contracts",
+    "category": "Languages",
+    "when": "Implement a .NET library change, asynchronous workflow or nullable record boundary.",
+    "tags": [
+      "c#",
+      "csharp",
+      ".cs",
+      ".csproj",
+      ".sln",
+      "dotnet",
+      ".net",
+      "nuget",
+      "dotnet sdk"
+    ],
+    "dependencies": [
+      "SDK selected by global.json or project target"
+    ],
+    "steps": [
+      "Identify target frameworks and nullable settings. Inspect how the public DTO is serialized, especially missing fields and default numeric values.",
+      "Accept a CancellationToken for cancellable operations and pass it through downstream awaits. Distinguish cancellation from faults at the boundary.",
+      "Dispose resources with using or await using according to ownership. Materialize a deferred sequence before its underlying resource closes if needed."
+    ],
+    "checks": [
+      "Build the affected targets and run a focused consumer test with missing, null and valid default fields.",
+      "Cancel while awaiting an operation. Confirm disposal, expected task status and that later calls can still obtain a resource."
+    ],
+    "avoid": [
+      "Avoid blocking on Task.Result in an async path or using async void outside event handlers."
+    ]
+  },
+  {
+    "id": "lang-c",
+    "title": "C buffers and portable interfaces",
+    "category": "Languages",
+    "when": "Change C functions that own memory, parse records or expose a binary interface.",
+    "tags": [
+      "c language",
+      ".c",
+      "c11",
+      "c17",
+      "c23",
+      "stdint.h",
+      "malloc",
+      "size_t",
+      "c programming"
+    ],
+    "dependencies": [
+      "Project C compiler",
+      "Target build configuration"
+    ],
+    "steps": [
+      "Write down buffer capacity, actual length, termination and ownership for every pointer argument. State whether outputs change on failure.",
+      "Check lengths before arithmetic and conversion. Use explicit byte order for stored records and avoid relying on struct layout across platforms.",
+      "Keep allocations and cleanup paired. For a multi-stage initializer, track which resources were acquired and unwind in reverse order."
+    ],
+    "checks": [
+      "Test zero-length input, exact fit, one byte too large and a simulated allocation failure. Confirm output remains in the documented state.",
+      "Build with project warnings and available memory diagnostics. Verify that repeated initialization and cleanup do not leak."
+    ],
+    "avoid": [
+      "Avoid assuming a counted buffer ends in a null byte or discarding the original allocation when resizing fails."
+    ]
+  },
+  {
+    "id": "lang-cpp",
+    "title": "C++ lifetimes and value semantics",
+    "category": "Languages",
+    "when": "Refactor resource-heavy C++ code, template boundaries or container operations.",
+    "tags": [
+      "c++",
+      "cpp",
+      ".cpp",
+      ".cc",
+      ".cxx",
+      ".hpp",
+      ".hxx",
+      "std::",
+      "cmakelists.txt"
+    ],
+    "dependencies": [
+      "C++ compiler matching the project standard",
+      "Existing build preset"
+    ],
+    "steps": [
+      "Map object lifetimes across the API. Distinguish owned values, borrowed views and shared resources, including callbacks that outlive a stack frame.",
+      "Prefer scoped resource wrappers. Make move and copy behavior explicit for owning objects and preserve a valid state if construction fails.",
+      "Check view, reference and iterator validity after container growth, moves or asynchronous dispatch. Keep the data owner alive until all uses finish."
+    ],
+    "checks": [
+      "Build the relevant target and a consumer of any changed header. Test empty containers and a forced reallocation.",
+      "Exercise return-by-value, early exit and failure during construction with the existing diagnostics enabled."
+    ],
+    "avoid": [
+      "Avoid capturing short-lived references in deferred work or introducing shared ownership solely to hide a lifetime bug."
+    ]
+  },
+  {
+    "id": "lang-ruby",
+    "title": "Ruby object boundaries and enumerable pipelines",
+    "category": "Languages",
+    "when": "Modify a Ruby gem, stream transformation or method that accepts options.",
+    "tags": [
+      "ruby",
+      ".rb",
+      ".gemspec",
+      "Gemfile",
+      "Gemfile.lock",
+      "rakefile",
+      "rspec"
+    ],
+    "dependencies": [
+      "Project Ruby interpreter",
+      "Bundler when a Gemfile is present"
+    ],
+    "steps": [
+      "Find the Ruby version and public method contract. Check positional hashes versus keyword arguments and how callers distinguish false, nil and absent keys.",
+      "Normalize string and symbol keys at the input boundary. Use fetch when a missing value must be distinguished from a present false value.",
+      "For large enumerations keep processing lazy until a result is requested. Open files in a block that encloses the entire iteration."
+    ],
+    "checks": [
+      "Test empty input, duplicate keys after normalization and a false option. Confirm caller-owned arrays and hashes remain unchanged where promised.",
+      "Exercise a consumer that stops after the first item and one that raises midway. Check resource closure and exception propagation."
+    ],
+    "avoid": [
+      "Avoid shared mutable Hash defaults and silent rescue clauses that convert invalid records to missing data."
+    ]
+  },
+  {
+    "id": "lang-swift",
+    "title": "Swift actors and value-state updates",
+    "category": "Languages",
+    "when": "Change Swift data models, actor isolation or cancellation-sensitive UI state.",
+    "tags": [
+      "swift",
+      ".swift",
+      "Package.swift",
+      "SwiftPM",
+      "swift test",
+      "mainactor"
+    ],
+    "dependencies": [
+      "Target Swift toolchain",
+      "Project package or workspace"
+    ],
+    "steps": [
+      "Identify the actor that owns mutable state and the data allowed to cross isolation boundaries. Use immutable values for snapshots.",
+      "Keep long-running work away from the main actor. Recheck request identity after each suspension that can let another update supersede it.",
+      "Propagate cancellation to child operations. Translate decoding failures to a useful field-level error without retaining the full input."
+    ],
+    "checks": [
+      "Build the affected target with its established concurrency settings and test decoding a missing required field.",
+      "Complete two loads out of order, then cancel during a third load. Assert that only the newest valid result updates visible state."
+    ],
+    "avoid": [
+      "Avoid unchecked Sendable declarations to silence diagnostics or assuming actor state stays unchanged across await."
+    ]
+  },
+  {
+    "id": "lang-php",
+    "title": "PHP request values and package boundaries",
+    "category": "Languages",
+    "when": "Handle PHP input conversion, serialization or a Composer package change.",
+    "tags": [
+      "php",
+      ".php",
+      "composer.json",
+      "composer.lock",
+      "phpunit"
+    ],
+    "dependencies": [
+      "Project PHP runtime with declared extensions",
+      "Composer where present"
+    ],
+    "steps": [
+      "Inspect the runtime target, autoload mapping and parameter types. Trace the strings and arrays actually received at the request boundary.",
+      "Validate scalar shape before conversion. Distinguish a missing array key from null, the string zero and false. Reject arrays where a scalar is required.",
+      "Use explicit error handling for JSON encoding and decoding. Return the agreed object or list shape even when filtering removes all elements."
+    ],
+    "checks": [
+      "Exercise empty, sparse and sequential arrays and compare the serialized form with the consumer fixture.",
+      "Check valid zeroes, invalid Unicode and missing nested fields. Verify errors do not expose request data."
+    ],
+    "avoid": [
+      "Avoid permissive equality checks for identifiers and applying empty() when the string zero is meaningful."
+    ]
+  },
+  {
+    "id": "lang-dart",
+    "title": "Dart futures, streams and typed decoding",
+    "category": "Languages",
+    "when": "Implement a Dart package, stream subscription or asynchronous repository method.",
+    "tags": [
+      "dart",
+      ".dart",
+      "pubspec.yaml",
+      "dart analyze",
+      "dart test"
+    ],
+    "dependencies": [
+      "Project Dart SDK",
+      "Existing pub workspace"
+    ],
+    "steps": [
+      "Trace dynamic data to a single decoding boundary. Check collection element types and identify fields with meaningful distinctions between null and absence.",
+      "Use typed results for recoverable failures. Decide whether a stream permits multiple listeners and document how errors and completion are delivered.",
+      "Own each subscription explicitly. Cancel or await cleanup before replacing it and prevent earlier futures from mutating a disposed owner."
+    ],
+    "checks": [
+      "Run the package analyzer and test decoding with mixed valid and invalid list elements. Verify diagnostics identify the failing field.",
+      "Test subscription replacement, late events, errors and completion. Check that no callbacks fire after disposal."
+    ],
+    "avoid": [
+      "Avoid storing unvalidated dynamic values in shared state or mapping an async callback into an unobserved list of futures."
+    ]
+  },
+  {
+    "id": "lang-shell",
+    "title": "Portable shell automation",
+    "category": "Languages",
+    "when": "Create a reproducible shell workflow for builds, local checks or file conversion.",
+    "tags": [
+      "shell script",
+      "bash",
+      "zsh",
+      ".sh",
+      ".bash",
+      ".zsh",
+      "posix shell",
+      "shellcheck",
+      "bash script",
+      "zsh script"
+    ],
+    "dependencies": [
+      "Declared shell interpreter",
+      "Target command-line utilities"
+    ],
+    "steps": [
+      "Match the shebang to actual syntax and target systems. List required programs and check them before making any changes.",
+      "Quote path expansions and pass arguments as distinct values. Reserve stdout for the promised output and route diagnostics to stderr.",
+      "Use a private temporary directory and a cleanup trap limited to files created by this run. Propagate upstream failure explicitly through pipelines."
+    ],
+    "checks": [
+      "Run the interpreter syntax check and available linter. Test a path with spaces, a leading dash and a missing required command.",
+      "In disposable storage, interrupt a run before output publication and verify the previous output survives. Repeat a successful run."
+    ],
+    "avoid": [
+      "Avoid eval, unquoted globs over user paths and relying on set -e alone for error propagation."
+    ]
+  },
+  {
+    "id": "lang-powershell",
+    "title": "PowerShell object pipeline and exit handling",
+    "category": "Languages",
+    "when": "Write a PowerShell command that transforms objects or coordinates a local build.",
+    "tags": [
+      "powershell",
+      "pwsh",
+      ".ps1",
+      ".psm1",
+      ".psd1",
+      "pester"
+    ],
+    "dependencies": [
+      "Target PowerShell edition",
+      "Required local modules"
+    ],
+    "steps": [
+      "Define parameter validation and input object properties. Distinguish a missing property from an explicitly empty value before conversion.",
+      "Emit typed objects on the success stream. Route progress and diagnostics separately and leave terminal formatting to the caller.",
+      "Use terminating errors for operations that must stop. Capture native exit codes immediately, and restore changed location or process settings in finally."
+    ],
+    "checks": [
+      "Pipe zero, one and multiple objects through the function. Compare the resulting property names, types and collection shape.",
+      "Exercise a failing native command and a literal path with spaces or brackets. Confirm a useful error and unchanged working directory."
+    ],
+    "avoid": [
+      "Avoid aliases in shared scripts, formatted tables as machine input and assuming every native failure triggers catch."
+    ]
+  },
+  {
+    "id": "lang-elixir",
+    "title": "Elixir process boundaries and failure recovery",
+    "category": "Languages",
+    "when": "Change an Elixir process, supervised worker or message-handling function.",
+    "tags": [
+      "elixir",
+      ".ex",
+      ".exs",
+      "mix.exs",
+      "genserver",
+      "exunit"
+    ],
+    "dependencies": [
+      "Project Elixir and Erlang runtimes",
+      "Mix project"
+    ],
+    "steps": [
+      "Decide which state needs process ownership and which transitions can be pure functions. Record which state survives a supervised restart.",
+      "Validate messages with pattern matching and explicit error tuples. Bound requests to other processes and handle timeouts without losing caller context.",
+      "Make retried work idempotent where side effects matter. Use correlation references to reject late results after a retry or cancellation."
+    ],
+    "checks": [
+      "Test pure state transitions for duplicate and out-of-order messages. Check replies for invalid input.",
+      "Restart an isolated worker with pending work and confirm it resumes or reports loss as promised. Synchronize on messages rather than sleeps."
+    ],
+    "avoid": [
+      "Avoid an unbounded mailbox as a durable queue or serializing expensive work inside a single shared call handler."
+    ]
+  },
+  {
+    "id": "lang-scala",
+    "title": "Scala collection and error semantics",
+    "category": "Languages",
+    "when": "Transform Scala collections, compose typed failures or change a public Scala module.",
+    "tags": [
+      "scala",
+      ".scala",
+      "build.sbt",
+      "scalatest",
+      "sbt"
+    ],
+    "dependencies": [
+      "Project Scala compiler",
+      "Repository build tool"
+    ],
+    "steps": [
+      "Check the Scala binary version and cross-build targets. Identify which API promises strict evaluation, ordering or a preserved collection type.",
+      "Use Option for genuine absence and an explicit error value for malformed data. Keep element-level context when sequencing validation results.",
+      "Choose a strict collection for reused results and a view or iterator for one-pass work. Keep blocking operations off shared compute execution contexts."
+    ],
+    "checks": [
+      "Build every supported source set affected by a public signature. Verify exhaustive matching for success, absence and failure.",
+      "Exercise duplicates, an empty input and an invalid item midway through iteration. Confirm deterministic order and expected evaluation count."
+    ],
+    "avoid": [
+      "Avoid unsafe get calls on optional values and triggering effects in a lazy transformation that may run repeatedly."
+    ]
+  },
+  {
+    "id": "lang-lua",
+    "title": "Lua tables and embedded runtime contracts",
+    "category": "Languages",
+    "when": "Change a Lua module or callback called by a host application.",
+    "tags": [
+      "lua",
+      ".lua",
+      "luajit",
+      "luarocks",
+      ".rockspec"
+    ],
+    "dependencies": [
+      "Lua runtime used by the host",
+      "Documented host callback contract"
+    ],
+    "steps": [
+      "Check interpreter version and host conventions for module loading, indexing and callback return values. Keep module state local unless sharing is intentional.",
+      "Choose a dense sequence or keyed map deliberately. Track length explicitly for sparse storage and sort keys when output order matters.",
+      "Define how callbacks report failure to the host. Protect the host boundary and release registered callbacks and handles on teardown."
+    ],
+    "checks": [
+      "Exercise a sequence with a hole, a false value and keys of different types. Verify ordering and length behavior against the contract.",
+      "Initialize and tear down the module twice in the host fixture. Confirm there are no duplicated callbacks or unexpected globals."
+    ],
+    "avoid": [
+      "Avoid treating nil as a storable table value or relying on pairs iteration order."
+    ]
+  },
+  {
+    "id": "lang-r",
+    "title": "R tabular analysis and reproducibility",
+    "category": "Languages",
+    "when": "Change an R analysis function, data-frame transformation or statistical report input.",
+    "tags": [
+      "r language",
+      "rscript",
+      ".r",
+      ".rmd",
+      "renv.lock",
+      "data.frame",
+      "tidyverse"
+    ],
+    "dependencies": [
+      "Project R version",
+      "Declared package library"
+    ],
+    "steps": [
+      "Record the unit represented by each row, the key columns and expected types. Parse dates and factor levels explicitly at import.",
+      "Check key multiplicity before joining. Choose and document how each calculation treats missing observations, empty groups and nonfinite values.",
+      "Keep randomness local to the reproducible analysis and pass inputs explicitly. Retain units and stable column names in the returned table."
+    ],
+    "checks": [
+      "Compare row counts and key uniqueness before and after the join. Hand-check one small group including a missing observation.",
+      "Run the report in a clean session with the declared dependencies and confirm that no interactive objects are required."
+    ],
+    "avoid": [
+      "Avoid silent vector recycling and converting factors to numeric codes when labels contain the intended values."
+    ]
+  },
+  {
+    "id": "lang-julia",
+    "title": "Julia numerical kernels and array contracts",
+    "category": "Languages",
+    "when": "Implement Julia array operations, simulation kernels or repeatable numerical comparisons.",
+    "tags": [
+      "julia",
+      ".jl",
+      "Project.toml",
+      "Manifest.toml",
+      "julia test"
+    ],
+    "dependencies": [
+      "Julia runtime",
+      "Project environment with declared dependencies"
+    ],
+    "steps": [
+      "Separate input parsing and dynamic configuration from the numerical kernel. Pass values into functions and define expected axes, units and element types.",
+      "Choose allocation and mutation semantics deliberately. Use axes or eachindex for generic arrays and document whether input and output may alias.",
+      "Use a small reference implementation to establish expected results. Choose absolute tolerances near zero and relative tolerances at larger scales."
+    ],
+    "checks": [
+      "Check empty arrays, views, single-element arrays and representative floating-point inputs against the reference.",
+      "Warm up the kernel before timing repeated calls. Report allocation changes separately from compilation time and solution accuracy."
+    ],
+    "avoid": [
+      "Avoid unchecked indexing before proving bounds and exact equality as a general floating-point acceptance rule."
+    ]
+  },
+  {
+    "id": "lang-haskell",
+    "title": "Haskell domain types and effect boundaries",
+    "category": "Languages",
+    "when": "Change a Haskell parser, pure transformation or resource-owning action.",
+    "tags": [
+      "haskell",
+      ".hs",
+      ".lhs",
+      ".cabal",
+      "cabal.project",
+      "ghc"
+    ],
+    "dependencies": [
+      "Project GHC version",
+      "Declared Cabal or Stack environment"
+    ],
+    "steps": [
+      "Encode valid states as algebraic data types. Use Maybe for expected absence and Either with structured failure details when callers need an explanation.",
+      "Keep parsing and core transformations pure. Acquire external resources in a bounded action and consume required data before releasing the handle.",
+      "Check strictness at large folds and streaming boundaries. Choose a strict accumulator when deferred work would grow with input size."
+    ],
+    "checks": [
+      "Compile with project warnings, including incomplete matches where available. Check a round trip or invariant for generated valid inputs.",
+      "Test malformed data, empty input and an interrupted read. Confirm handles close and errors keep enough context for diagnosis."
+    ],
+    "avoid": [
+      "Avoid partial functions on external input and leaking lazy file reads outside resource scope."
+    ]
+  },
+  {
+    "id": "lang-zig",
+    "title": "Zig allocator ownership and error paths",
+    "category": "Languages",
+    "when": "Change a Zig allocator-backed data structure, parser or slice-returning function.",
+    "tags": [
+      "zig",
+      ".zig",
+      "build.zig",
+      "build.zig.zon",
+      "zig test"
+    ],
+    "dependencies": [
+      "Project-pinned Zig compiler"
+    ],
+    "steps": [
+      "Identify the allocator and the lifetime of each slice. Make ownership transfer and the required deinitializer clear at the API boundary.",
+      "Pair local resources with defer. Use errdefer for resources transferred only on success and track the initialized portion of partially built arrays.",
+      "Validate counts, conversions and slice ranges before allocation or indexing. Return distinct errors for malformed input and an allocation failure."
+    ],
+    "checks": [
+      "Run the existing Zig tests with allocation tracking. Exercise failure partway through construction and confirm prior allocations are released.",
+      "Test empty, exact-length and truncated inputs. Verify a returned owned buffer remains valid after temporary storage is discarded."
+    ],
+    "avoid": [
+      "Avoid returning a slice into stack storage or freeing a borrowed view through an unrelated allocator."
+    ]
+  },
+  {
+    "id": "lang-clojure",
+    "title": "Clojure immutable transformations and retries",
+    "category": "Languages",
+    "when": "Build a Clojure data pipeline or refactor shared state updates.",
+    "tags": [
+      "clojure",
+      ".clj",
+      ".cljs",
+      ".cljc",
+      "deps.edn",
+      "leiningen"
+    ],
+    "dependencies": [
+      "Project Clojure runtime and dependency aliases"
+    ],
+    "steps": [
+      "Define the input map shape and keys represented by strings or keywords. Distinguish absent entries with contains? where nil and false have meaning.",
+      "Implement transitions as pure functions over persistent collections. Select a transducer when processing large inputs in a single pass.",
+      "Keep side effects outside a swap! update because the function can be retried. Realize any lazy data that depends on an open reader before closing it."
+    ],
+    "checks": [
+      "Check missing, false and nil inputs separately. Verify each transition leaves the original data unchanged.",
+      "Apply the transition repeatedly and simulate a retry. Confirm external effects occur only at the intended boundary."
+    ],
+    "avoid": [
+      "Avoid converting arbitrary external strings to unbounded internal identifiers or assuming lazy operations run at definition time."
+    ]
+  },
+  {
+    "id": "lang-fsharp",
+    "title": "F# domain workflows and task composition",
+    "category": "Languages",
+    "when": "Implement an F# workflow with typed validation, discriminated unions or asynchronous I/O.",
+    "tags": [
+      "f#",
+      "fsharp",
+      ".fs",
+      ".fsx",
+      ".fsproj",
+      "fsharp.core",
+      "f sharp"
+    ],
+    "dependencies": [
+      "Project .NET SDK",
+      "F# project or script dependencies"
+    ],
+    "steps": [
+      "Inspect source file ordering and public signatures. Represent valid states as discriminated unions, keeping transport nulls at the decoding boundary.",
+      "Compose validation with Result and reserve option for ordinary absence. Retain field and operation details in each failure case.",
+      "Choose the existing async or task convention at the boundary. Thread cancellation through I/O and scope disposable handles with use."
+    ],
+    "checks": [
+      "Build with the project file order. Exercise every union case and test an invalid transition against a small pure function.",
+      "Cancel an operation while waiting on I/O and verify it stops without publishing a partial result."
+    ],
+    "avoid": [
+      "Avoid conflating failed validation with absent data or creating a new parallel task for every unbounded input."
+    ]
+  }
+]

@@ -54,7 +54,12 @@ def record_mcp_call(
         return
     with store.transaction() as db:
         data = mcp_summary(db, project_id, actor.id)
+        data["timed_calls"] = data.get("timed_calls", 0) + 1
+        data["service_ms"] = data.get("service_ms", 0) + round(duration_ms, 2)
         if retrieved is not None and not failed:
+            if name in {"skill_search", "skill_load", "task_resume"}:
+                data["guidance_bytes"] = data.get("guidance_bytes", 0) + retrieved
+                data["guidance_reads"] = data.get("guidance_reads", 0) + 1
             data["retrievals"] = data.get("retrievals", 0) + 1
             data["retrieved_bytes"] = data.get("retrieved_bytes", 0) + retrieved
         data.update(

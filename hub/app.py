@@ -146,7 +146,19 @@ class LimitRequestBody:
 
 
 def create_app(config: Config) -> FastAPI:
-    from . import files, metrics, onboarding, reviews, skills, vault, venice
+    from . import (
+        capacity,
+        contracts,
+        event,
+        files,
+        library,
+        metrics,
+        onboarding,
+        reviews,
+        skills,
+        vault,
+        venice,
+    )
 
     public = urlsplit(config.public_url)
     if (
@@ -302,7 +314,7 @@ def create_app(config: Config) -> FastAPI:
         limits.check(f"extension:{actor.credential_id}", 240)
         return actor
 
-    for feature in (files, reviews, vault, venice, skills, metrics):
+    for feature in (capacity, contracts, event, library, files, reviews, vault, venice, skills, metrics):
         feature.register_http(app, store, human)
 
     onboarding.register_http(app, store, human, mcp_url, mcp, limits)

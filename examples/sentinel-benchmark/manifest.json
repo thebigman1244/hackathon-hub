@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "local_routes": [
+    ["React Native", "react-native-lists"],
+    ["SQLite WAL", "sqlite-concurrency"],
+    ["OAuth", "oidc-login-flow"],
+    ["Go", "lang-go"],
+    ["Docker Compose", "project-compose"],
+    ["GraphQL", "graphql-resolver-budget"],
+    ["FastAPI", "fastapi-response-contract"],
+    ["monorepo", "project-monorepo"],
+    ["demo script", "demo-rehearsal"],
+    ["fix a bug", "quality-debug"],
+    ["RAG", "retrieval-grounding"],
+    ["SwiftUI", "ios-navigation"]
+  ],
+  "deferred_pairs": {
+    "fixtures": ["examples/saver-benchmark/dispatch", "examples/saver-benchmark/inbox"],
+    "baseline": "Same Hub, read full task and existing skill_guidance workflow without task_resume or new catalog.",
+    "candidate": "Use task_resume and one relevant pinned skill only if needed. Supply digest on reconnect.",
+    "hold_constant": ["fixture SHA-256", "brief.txt", "clean checkout", "client version", "model", "owner", "provider settings", "cache policy", "timeout", "tool permissions"],
+    "order": ["baseline then candidate", "candidate then baseline"],
+    "record": ["acceptance.py exit status", "independent review findings", "elapsed ms", "queue ms", "tool round trips", "MCP result bytes", "reported input tokens", "reported cached tokens", "reported output tokens", "reported cost and unit", "failure and retry counts"],
+    "gate": "Run unchanged acceptance checks and inspect scope independently. Keep failed and incomplete pairs. Reject regressions. Use null for missing counters. Report pairwise differences, range and sample size, with cache and quota effects. No provider calls without owner approval."
+  }
+}

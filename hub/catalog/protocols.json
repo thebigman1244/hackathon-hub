@@ -1,0 +1,396 @@
+[
+  {
+    "id": "websocket-reconnect",
+    "title": "WebSocket subscriptions and recovery",
+    "category": "API",
+    "when": "A bidirectional feed needs reconnection, ordered replay or client backpressure.",
+    "tags": [
+      "websocket",
+      "websockets",
+      "socket.io",
+      "wss",
+      "ws reconnect"
+    ],
+    "dependencies": [
+      "WebSocket library",
+      "Replay log or snapshot endpoint"
+    ],
+    "steps": [
+      "Authorize the handshake and each subscription. Check browser origins against approved origins and recheck permissions when sessions or memberships change.",
+      "Give events a stream ID and monotonic sequence. Deduplicate by that pair, detect gaps and fetch a current snapshot if the retained log cannot fill them.",
+      "Bound the outgoing queue. Coalesce disposable presence updates and preserve durable records for replay. Reconnect with capped jitter and cancel stale timers on shutdown."
+    ],
+    "checks": [
+      "Disconnect during delivery and verify the recovered view converges without duplicates.",
+      "Simulate a slow reader and revoke a subscription mid-stream. Verify bounded buffering and termination."
+    ],
+    "avoid": [
+      "A transport acknowledgment cannot establish that a business action completed."
+    ]
+  },
+  {
+    "id": "sse-cursor-replay",
+    "title": "Server-sent event replay",
+    "category": "API",
+    "when": "A browser needs one-way live updates, resume after sleep or reliable proxy delivery.",
+    "tags": [
+      "sse",
+      "eventsource",
+      "server sent events",
+      "server-sent events",
+      "text/event-stream",
+      "last-event-id"
+    ],
+    "dependencies": [
+      "HTTP streaming endpoint",
+      "EventSource or streaming client"
+    ],
+    "steps": [
+      "Return a text/event-stream response with complete events separated by blank lines. Use durable event IDs and periodic comment heartbeats.",
+      "Read Last-Event-ID on reconnect. Replay authorized updates after the cursor, then tail the same event source without a missing interval. Offer snapshot recovery for expired cursors.",
+      "Flush events through the actual reverse proxy. Stop producing on disconnect, cancel obsolete subscriptions on workspace changes and close the client on logout."
+    ],
+    "checks": [
+      "Receive two events before the response closes. Reconnect from the first ID and compare with a fresh snapshot.",
+      "Verify no previous workspace messages appear after changing accounts."
+    ],
+    "avoid": [
+      "Do not put access tokens in stream URLs or treat heartbeat comments as delivered work."
+    ]
+  },
+  {
+    "id": "rest-cursor-pagination",
+    "title": "REST cursor pagination",
+    "category": "API",
+    "when": "A list endpoint must support stable, bounded traversal while records change.",
+    "tags": [
+      "rest",
+      "rest api",
+      "pagination",
+      "cursor pagination",
+      "keyset",
+      "infinite scroll"
+    ],
+    "dependencies": [
+      "Ordered data source",
+      "Queryable stable ID"
+    ],
+    "steps": [
+      "Specify allowed filters, maximum page size and a total ordering such as creation time plus unique ID. Apply authorization before counting or paginating.",
+      "Encode both ordering fields and the active sort and filter identity in an opaque cursor. Validate the cursor on every request and enforce the caller's current access.",
+      "Fetch one extra row to determine whether another page exists. Build the next cursor from the last returned row. Choose snapshot semantics for exact exports."
+    ],
+    "checks": [
+      "Traverse equal timestamps at page size one. Check first, final and empty pages for gaps and duplicates.",
+      "Change a filter mid-traversal and ensure an incompatible cursor is rejected."
+    ],
+    "avoid": [
+      "Using only a non-unique timestamp can silently skip rows."
+    ]
+  },
+  {
+    "id": "graphql-resolver-budget",
+    "title": "GraphQL resolver and query design",
+    "category": "API",
+    "when": "A GraphQL list or nested field needs predictable cost, access rules and partial failure handling.",
+    "tags": [
+      "graphql",
+      "apollo server",
+      "graphql resolver",
+      "relay connection",
+      "dataloader",
+      "graphql schema"
+    ],
+    "dependencies": [
+      "GraphQL schema",
+      "Resolver test harness"
+    ],
+    "steps": [
+      "Start from a representative client operation. Specify nullable fields and the error paths consumers can recover from. Use bounded connections for variable-size lists.",
+      "Enforce resource visibility in the data access layer. Batch lookups per request, returning results in the same order as input keys and preserving missing entries.",
+      "Set query cost and pagination limits consistent with the dataset. Trace resolver calls on a realistic nested selection and compare query counts across page sizes."
+    ],
+    "checks": [
+      "Assert data and errors for one missing relation and one inaccessible resource.",
+      "Run identical IDs under different callers and verify request caches stay separate."
+    ],
+    "avoid": [
+      "Process-wide loaders without permission scoping can leak another caller's records."
+    ]
+  },
+  {
+    "id": "oidc-login-flow",
+    "title": "OpenID Connect login",
+    "category": "API",
+    "when": "A web application needs provider-backed sign-in and an authenticated session.",
+    "tags": [
+      "auth",
+      "oauth",
+      "oauth2",
+      "oidc",
+      "openid connect",
+      "social login",
+      "sso",
+      "pkce"
+    ],
+    "dependencies": [
+      "Provider-approved OIDC client library",
+      "Registered callback origins"
+    ],
+    "steps": [
+      "Use the maintained client's authorization code flow with PKCE. Register exact redirect addresses and request only scopes needed for the displayed identity.",
+      "Bind the login transaction to the originating browser. Use library checks for state, nonce, signature, issuer, audience and expiration. Keep confidential client secrets on the server.",
+      "Link the verified issuer and subject pair to a local account. Rotate the application session when signing in and allow only approved local return destinations."
+    ],
+    "checks": [
+      "Test a normal callback, cancellation, expired transaction and mismatched issuer with an isolated identity provider.",
+      "Verify logout and inspect logs for unintentional code or token retention."
+    ],
+    "avoid": [
+      "An OAuth access token alone does not identify the user for login. Never merge accounts by an unverified email match."
+    ]
+  },
+  {
+    "id": "session-permissions",
+    "title": "Session lifecycle and resource authorization",
+    "category": "API",
+    "when": "A logged-in user needs scoped access to teams, projects, files or actions.",
+    "tags": [
+      "auth",
+      "session",
+      "authorization",
+      "rbac",
+      "permissions",
+      "session cookie",
+      "access control",
+      "tenant isolation"
+    ],
+    "dependencies": [
+      "Framework session middleware",
+      "Actor and resource ownership model"
+    ],
+    "steps": [
+      "List the allowed actor, operation and resource combinations. Resolve the actor from a verified session and deny unlisted operations in shared server-side policy.",
+      "Scope reads and writes to authorized resources. Check current membership and ownership again inside sensitive writes. Protect cookie-backed changes with the framework's CSRF controls.",
+      "Use secure, HttpOnly cookies with a suitable SameSite setting. Rotate sessions after privilege changes and invalidate sessions on logout or revocation."
+    ],
+    "checks": [
+      "Use separate test accounts to check list, detail, write and download access across workspaces.",
+      "After revocation, confirm the old session cannot continue privileged actions and the UI discards private state."
+    ],
+    "avoid": [
+      "Hiding a button or trusting a role supplied in a form cannot enforce permissions."
+    ]
+  },
+  {
+    "id": "signed-webhook-inbox",
+    "title": "Signed webhook delivery",
+    "category": "API",
+    "when": "An external service sends events that can arrive twice or out of order.",
+    "tags": [
+      "webhook",
+      "webhooks",
+      "signed webhook",
+      "webhook signature",
+      "event delivery"
+    ],
+    "dependencies": [
+      "Provider verification SDK",
+      "Durable inbox and unique event key"
+    ],
+    "steps": [
+      "Preserve the exact signed request bytes and required headers. Use the provider's official verification routine and its timestamp rules where supported before processing content.",
+      "Validate event type, account and version. Atomically record the authenticated event under a unique provider, account and delivery identifier before acknowledging receipt.",
+      "Apply work asynchronously with idempotent state transitions. Reconcile older deliveries against authoritative state. Record redacted outcome and attempt IDs."
+    ],
+    "checks": [
+      "Use provider test fixtures for valid and rejected signatures. Verify rejected requests have no effects.",
+      "Replay an accepted delivery twice and simulate a worker restart after durable receipt."
+    ],
+    "avoid": [
+      "Never acknowledge work held only in memory or log signing secrets and raw private payloads."
+    ]
+  },
+  {
+    "id": "file-upload-integrity",
+    "title": "Authorized upload and download",
+    "category": "API",
+    "when": "A service accepts user files, stores versions or shares attachments with selected recipients.",
+    "tags": [
+      "file upload",
+      "file sharing",
+      "multipart",
+      "attachment",
+      "file download",
+      "upload",
+      "uploads"
+    ],
+    "dependencies": [
+      "Private storage",
+      "Server-side content policy",
+      "Streaming digest"
+    ],
+    "steps": [
+      "Validate ownership, project permission and quota before accepting bytes. Enforce the size limit throughout streaming and use server-generated storage IDs outside public paths.",
+      "Check permitted types from content and policy. Quarantine files pending any required scanning. Record a digest, byte count, version and sanitized display name.",
+      "Publish metadata only after the complete object is durable. Bind sharing to explicit versions and authorize downloads against current grants. Clean up incomplete objects safely."
+    ],
+    "checks": [
+      "Compare uploaded and downloaded digests, interrupt a transfer, and check a revoked recipient loses access.",
+      "Verify a replacement version retains its own permissions."
+    ],
+    "avoid": [
+      "A client filename, MIME label or hash alone cannot establish that a file is safe."
+    ]
+  },
+  {
+    "id": "background-job-leases",
+    "title": "Background job checkpoints",
+    "category": "API",
+    "when": "A background worker must survive restarts and avoid repeated effects.",
+    "tags": [
+      "background job",
+      "background jobs",
+      "job queue",
+      "job lease",
+      "worker queue",
+      "outbox",
+      "job retries"
+    ],
+    "dependencies": [
+      "Durable queue",
+      "Transactional work records"
+    ],
+    "steps": [
+      "Write a job or outbox record with the business change. Use a stable operation ID and a visible status endpoint.",
+      "Claim work atomically with an expiring lease. Require the current lease token when renewing or recording completion. Persist a checkpoint after each durable step.",
+      "Retry transient failures within an attempt and time budget. Reconcile uncertain external effects before retrying. Route permanent failures to human review with a concise reason."
+    ],
+    "checks": [
+      "Restart between external success and local completion. Check reconciliation prevents double application.",
+      "Expire a lease and confirm the previous worker cannot overwrite a newer result."
+    ],
+    "avoid": [
+      "An expired lease signals lost contact. It does not prove an external action never happened."
+    ]
+  },
+  {
+    "id": "idempotent-mutation",
+    "title": "Idempotent API mutations",
+    "category": "API",
+    "when": "A create or submit request may be retried after timeout, double click or reconnect.",
+    "tags": [
+      "idempotency",
+      "idempotency key",
+      "idempotent request",
+      "duplicate requests",
+      "deduplication",
+      "double submit"
+    ],
+    "dependencies": [
+      "Transactional store",
+      "Stable client request ID"
+    ],
+    "steps": [
+      "Generate a key once per intended operation and reuse it across transport retries. Scope it to the actor, workspace and operation.",
+      "Atomically reserve the key with a fingerprint of normalized request fields. Return the original authorized result for an identical retry and reject changed input under that key.",
+      "Define in-progress, completed, uncertain and expired behavior. Couple local effects and completion in one transaction and carry a compatible key to downstream systems."
+    ],
+    "checks": [
+      "Issue two simultaneous identical requests and verify one effect. Repeat after dropping the first response.",
+      "Reuse the key with a changed payload, another actor and an expired record."
+    ],
+    "avoid": [
+      "Request content alone cannot distinguish an intentional repeat from an accidental retry."
+    ]
+  },
+  {
+    "id": "grpc-deadline-contract",
+    "title": "gRPC schema evolution and deadlines",
+    "category": "API",
+    "when": "RPC clients need compatible protobuf messages and a predictable latency budget.",
+    "tags": [
+      "grpc",
+      "protobuf",
+      "protocol buffers",
+      "rpc deadline",
+      "proto3",
+      ".proto"
+    ],
+    "dependencies": [
+      "Protocol Buffer compiler",
+      "Matching client and server plugins"
+    ],
+    "steps": [
+      "Check the existing service definition and regeneration workflow. Preserve field numbers, reserve removed numbers and names and document default or absent values.",
+      "Choose a realistic end-to-end deadline. Pass remaining time into downstream calls using supported context propagation. Stop outstanding work on cancellation.",
+      "Map domain failures to stable status codes. Permit bounded retries only where repetition is safe and stays inside the original deadline."
+    ],
+    "checks": [
+      "Exercise old-client and new-server combinations using serialized fixtures.",
+      "Delay one dependency in a test server and confirm deadline expiry cancels work and releases resources."
+    ],
+    "avoid": [
+      "A client timeout can coexist with a committed server write. Reconcile before issuing another mutation."
+    ]
+  },
+  {
+    "id": "cors-browser-boundary",
+    "title": "Browser CORS diagnostics",
+    "category": "API",
+    "when": "A browser cannot call an authorized API from a different development or production origin.",
+    "tags": [
+      "cors",
+      "preflight",
+      "cross-origin",
+      "access-control-allow-origin",
+      "options request"
+    ],
+    "dependencies": [
+      "Browser network inspector",
+      "API origin allowlist"
+    ],
+    "steps": [
+      "Compare the page and API scheme, hostname and port. Trace redirects and distinguish a TLS failure, failed preflight and actual application rejection.",
+      "Inspect the OPTIONS request's origin, method and requested headers. Allow only intended origins and operations through the framework's CORS middleware and keep proxy rules consistent.",
+      "For credentials, select explicit origins and appropriate cookie settings. Vary dynamically generated origin responses by Origin and keep authorization and CSRF protections in place."
+    ],
+    "checks": [
+      "Check one approved and one unapproved origin in a browser. Verify error responses reach the approved caller.",
+      "Compare the observed proxy headers with the application's expected policy."
+    ],
+    "avoid": [
+      "Disabling browser protections or using no-cors can hide the problem and leave an unreadable response."
+    ]
+  },
+  {
+    "id": "http-conditional-write",
+    "title": "HTTP conditional updates",
+    "category": "API",
+    "when": "An API must detect conflicting edits to the same document or resource.",
+    "tags": [
+      "etag",
+      "if-match",
+      "conditional request",
+      "optimistic concurrency",
+      "lost update",
+      "precondition failed"
+    ],
+    "dependencies": [
+      "Versioned storage",
+      "HTTP client preserving response headers"
+    ],
+    "steps": [
+      "Return a strong entity tag for the selected resource representation and retain it alongside each editable draft.",
+      "Require the matching validator on update. Check authorization and compare the expected version within the same atomic write. Return a fresh validator after success.",
+      "On precondition failure preserve the draft, fetch the latest authorized version and present changed fields before the user decides how to reconcile."
+    ],
+    "checks": [
+      "Open two drafts from one version. Save the first and confirm the second receives a precondition failure with no lost edits.",
+      "Verify missing validators and deleted resources have documented outcomes."
+    ],
+    "avoid": [
+      "Automatically retrying a stale edit with a fresh validator can silently discard someone else's changes."
+    ]
+  }
+]

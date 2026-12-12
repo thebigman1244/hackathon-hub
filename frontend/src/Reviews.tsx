@@ -11,7 +11,7 @@ type Row = {
   disposition: "pending" | "approved" | "rejected" | "changes_requested"; follow_up: string | null;
 };
 type Review = Row & {
-  material: string;
+  material: string; acceptance_criteria?: string; paths?: string[]; interface_version?: string;
   findings: { source: "venice" | "human"; author: string; at: string; model?: string; text: string;
     severity?: string; path?: string; line?: number }[];
   decision: { actor: string; note: string; at: string } | null;
@@ -80,6 +80,10 @@ function Evidence({ row, state }: { row: Review; state: Snapshot }) {
     {link ? <a href={link} target="_blank" rel="noreferrer">Inspect this commit on GitHub</a> :
       <p>Inspect in the project checkout with <code>git show {row.revision}</code>.</p>}
     <FileLink project={state.project.id} kind="review" id={row.id}/>
+    <h3>Acceptance at review request</h3>
+    <p className="preserve">{row.acceptance_criteria || "No acceptance criteria recorded for this review."}</p>
+    {row.interface_version && <p>Interface <code>{row.interface_version}</code></p>}
+    {!!row.paths?.length && <p>Declared paths <code>{row.paths.join(", ")}</code></p>}
     <h3>Submitted excerpt</h3>
     <p className="muted">Compare the excerpt with Git. The Hub hashes the submitted text and cannot confirm it matches the commit.</p>
     <pre className="review-excerpt" tabIndex={0}>{row.material}</pre>

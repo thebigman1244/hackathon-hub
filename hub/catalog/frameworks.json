@@ -1,0 +1,726 @@
+[
+  {
+    "id": "react-state-effects",
+    "title": "React state and effect cleanup",
+    "category": "Web",
+    "when": "A component duplicates state, shows stale results or subscribes twice.",
+    "tags": [
+      "react",
+      "useEffect",
+      "useState",
+      "react hooks",
+      "tsx",
+      "jsx",
+      "react-dom",
+      "reactjs"
+    ],
+    "dependencies": [
+      "React",
+      "Component test harness"
+    ],
+    "steps": [
+      "Trace each value to a prop, local interaction or external source. Compute filtered and selected views directly from the current inputs.",
+      "Move user-triggered writes into event handlers. Reserve effects for external synchronization and release the exact subscription or request on cleanup.",
+      "When selection changes, identify the record by stable ID. Use a keyed subtree for drafts that should reset on record change."
+    ],
+    "checks": [
+      "Switch between two records before the earlier request resolves. The final selection must win.",
+      "Mount, unmount and remount under Strict Mode. Check that exactly one live listener remains."
+    ],
+    "avoid": [
+      "A ref that suppresses a second mount can hide missing cleanup."
+    ]
+  },
+  {
+    "id": "vue-reactive-search",
+    "title": "Vue reactive search and watchers",
+    "category": "Web",
+    "when": "A Vue view filters records or runs asynchronous work in response to reactive changes.",
+    "tags": [
+      "vue",
+      "vuejs",
+      "composition api",
+      "watchEffect",
+      "vue watcher",
+      "pinia",
+      ".vue",
+      "vue.js"
+    ],
+    "dependencies": [
+      "Vue 3",
+      "Vue component tests"
+    ],
+    "steps": [
+      "Keep source data and query separate. Derive local matches using computed values and use stable keys for rows.",
+      "Watch a narrow query getter for remote work. Register cleanup through the watch callback to cancel timers and outstanding requests.",
+      "Guard the result, error and pending transitions with a request sequence so a slow response cannot clear a newer request's state."
+    ],
+    "checks": [
+      "Change an unrelated reactive property and verify that it triggers no fetch.",
+      "Resolve two searches out of order, clear the input and unmount during a pending request."
+    ],
+    "avoid": [
+      "Deep-watching an entire store can refetch on every result write."
+    ]
+  },
+  {
+    "id": "sveltekit-form-actions",
+    "title": "SvelteKit forms with progressive enhancement",
+    "category": "Web",
+    "when": "A SvelteKit page must load data and handle submissions with or without client JavaScript.",
+    "tags": [
+      "sveltekit",
+      "svelte",
+      "form actions",
+      "+page.server",
+      "use:enhance",
+      ".svelte",
+      "svelte.config"
+    ],
+    "dependencies": [
+      "SvelteKit",
+      "Compatible server adapter"
+    ],
+    "steps": [
+      "Read server-only data in the page server load function. Return a small serializable view of each record.",
+      "Handle the POST in a page action. Validate FormData, preserve safe field values on failure and return field-specific messages with fail.",
+      "Start with a regular HTML form. Enhance only after the native path works. After a write, reload the affected view or redirect to its canonical URL."
+    ],
+    "checks": [
+      "Submit invalid and valid forms with JavaScript disabled and again with enhancement.",
+      "Reload after a successful create and confirm a single stored row."
+    ],
+    "avoid": [
+      "Never return private values in page data or echoed form errors."
+    ]
+  },
+  {
+    "id": "nextjs-render-boundary",
+    "title": "Next.js App Router rendering boundaries",
+    "category": "Web",
+    "when": "An App Router page needs server data, client interactivity and predictable refresh behavior.",
+    "tags": [
+      "next.js",
+      "nextjs",
+      "app router",
+      "server components",
+      "use client",
+      "next/navigation",
+      "next.config",
+      "nextjs app router"
+    ],
+    "dependencies": [
+      "Next.js App Router",
+      "Production build target"
+    ],
+    "steps": [
+      "Draw the boundary between server-rendered data and browser-only interactions. Fetch protected data on the server and send minimal serializable props.",
+      "Move state, DOM access and browser event handlers into small client components. Keep the page shell on the server.",
+      "Trace the mutation to its exact cached reads. Select the project's supported refresh or invalidation mechanism and add a recoverable error state."
+    ],
+    "checks": [
+      "Build in production mode and open the route directly, then navigate internally.",
+      "Change one record and compare both views after refresh. Check the browser payload for unintended private fields."
+    ],
+    "avoid": [
+      "A top-level client directive can pull an entire import subtree into the browser bundle."
+    ]
+  },
+  {
+    "id": "angular-reactive-forms",
+    "title": "Angular reactive forms and validation",
+    "category": "Web",
+    "when": "An Angular flow needs typed form controls, cross-field validation or save feedback.",
+    "tags": [
+      "angular",
+      "formgroup",
+      "formcontrol",
+      "reactive forms",
+      "angular forms",
+      "angular.json",
+      "@angular/forms"
+    ],
+    "dependencies": [
+      "Angular",
+      "ReactiveFormsModule"
+    ],
+    "steps": [
+      "Model form values and the write payload separately. Decide which controls can be null, disabled or edited after saving.",
+      "Attach single-field validators to controls and cross-field rules to the group. Associate each visible message with its field and surface errors on submit.",
+      "Map server field errors back to the controls. Preserve input on network failure and block duplicate submission while a request is in flight."
+    ],
+    "checks": [
+      "Exercise touched, pending, invalid, successful and server-rejected states using a component fixture.",
+      "Check reset behavior and exactly which disabled fields reach the payload."
+    ],
+    "avoid": [
+      "Serializing every control blindly can submit values the user cannot edit."
+    ]
+  },
+  {
+    "id": "tailwind-build-sources",
+    "title": "Tailwind production class discovery",
+    "category": "Web",
+    "when": "Utilities disappear in a release build or a component needs data-driven style variants.",
+    "tags": [
+      "tailwind",
+      "tailwindcss",
+      "utility classes",
+      "tailwind variants",
+      "tailwind config"
+    ],
+    "dependencies": [
+      "Tailwind CSS",
+      "Project CSS build"
+    ],
+    "steps": [
+      "Identify the installed Tailwind major version and how the build discovers source files. Trace shared components across package boundaries.",
+      "Map supported variants to complete literal utility strings. Use a CSS custom property for a continuous runtime value with an appropriate value constraint.",
+      "Include only the missing source folders through the installed version's supported configuration. Verify focus, disabled and reduced-motion states."
+    ],
+    "checks": [
+      "Run a clean production CSS build and inspect a representative class from each variant.",
+      "Render narrow and wide layouts with long content and verify keyboard focus."
+    ],
+    "avoid": [
+      "Concatenated class fragments can hide required utilities from static scanning. Avoid scanning the entire dependency tree."
+    ]
+  },
+  {
+    "id": "astro-island-budget",
+    "title": "Astro islands and hydration",
+    "category": "Web",
+    "when": "A mostly static Astro page needs selective interactivity without hydrating the whole page.",
+    "tags": [
+      "astro",
+      "astro islands",
+      "client:visible",
+      "client:load",
+      "astro components",
+      ".astro"
+    ],
+    "dependencies": [
+      "Astro",
+      "Client renderer for interactive components"
+    ],
+    "steps": [
+      "Render headings, copy, images and primary navigation in Astro markup. Identify the smallest interactive components with independent state.",
+      "Choose immediate hydration for essential controls and visibility-based hydration for offscreen interactions. Supply a useful initial state before JavaScript loads.",
+      "Pass compact props to each island and reserve space for dynamically revealed content. Keep private data in server-only code."
+    ],
+    "checks": [
+      "Disable JavaScript and confirm essential links and information remain usable.",
+      "Throttle the network, tab to the first interactive control and measure which scripts load before scrolling."
+    ],
+    "avoid": [
+      "Dividing tightly coupled shared state into many islands can increase coordination and bundle cost."
+    ]
+  },
+  {
+    "id": "htmx-fragments",
+    "title": "HTMX partial responses and form recovery",
+    "category": "Web",
+    "when": "A server-rendered view updates fragments through HTMX and must keep browser navigation coherent.",
+    "tags": [
+      "htmx",
+      "hx-post",
+      "hx-get",
+      "hx-target",
+      "hx-swap"
+    ],
+    "dependencies": [
+      "HTMX",
+      "Server HTML template renderer"
+    ],
+    "steps": [
+      "Define the canonical full-page URL and the named region replaced after an interaction. Keep stable IDs across responses.",
+      "Render both paths from one view model. If the same URL serves full and partial responses, vary caches by HX-Request and preserve standard form handling.",
+      "Choose how validation responses reach the target using the installed response handling rules. Preserve form values and put focus on the first actionable error."
+    ],
+    "checks": [
+      "Navigate directly, submit with and without enhancement and test browser back and reload.",
+      "Inspect the swapped DOM for duplicate IDs and the response for accidental duplicate page shells."
+    ],
+    "avoid": [
+      "Fragment requests still require ordinary server permission and form-origin checks."
+    ]
+  },
+  {
+    "id": "tanstack-query-mutation",
+    "title": "TanStack Query optimistic writes",
+    "category": "Web",
+    "when": "A mutation needs immediate visual feedback while preserving correctness on failure or concurrent edits.",
+    "tags": [
+      "tanstack query",
+      "react query",
+      "useMutation",
+      "queryclient",
+      "optimistic update"
+    ],
+    "dependencies": [
+      "TanStack Query",
+      "Controllable test transport"
+    ],
+    "steps": [
+      "Identify the exact query keys affected by a mutation, including filters and the active workspace. Prefer rendering pending variables when only one view needs the preview.",
+      "For shared cache updates, cancel conflicting refetches, snapshot affected rows and apply immutable changes tied to a mutation ID.",
+      "On failure roll back only that edit, preserving later edits. Refresh the affected keys once settled and expose a retry."
+    ],
+    "checks": [
+      "Force a slow refetch followed by two edits. Reject the earlier edit and ensure the second survives.",
+      "Check filtered lists and detail views after the server confirms the final value."
+    ],
+    "avoid": [
+      "Restoring a whole stale list snapshot can erase unrelated accepted changes."
+    ]
+  },
+  {
+    "id": "vite-static-release",
+    "title": "Vite release assets and deep links",
+    "category": "Web",
+    "when": "A Vite build needs to work on a subpath, shared host or static deployment with client-side routing.",
+    "tags": [
+      "vite",
+      "vite.config",
+      "import.meta.env",
+      "vite build",
+      "vite assets",
+      "vite.config.ts",
+      "vite.config.js"
+    ],
+    "dependencies": [
+      "Vite",
+      "Target host routing configuration"
+    ],
+    "steps": [
+      "Record the public path, asset directory and API origin. Align Vite's base setting and the router's basename with the actual deployed prefix.",
+      "Use imports for build-managed assets. Review the client environment allowlist and remove any private values before bundling.",
+      "Serve the built directory with production-like rules. Limit navigation fallbacks to application pages and let missing assets and API calls report real errors."
+    ],
+    "checks": [
+      "Paste a nested route into a fresh tab and check module and stylesheet response types.",
+      "Request a missing chunk and confirm it does not return the HTML shell. Check the built bundle for unexpected environment values."
+    ],
+    "avoid": [
+      "The development proxy and local history fallback can hide deployment routing failures."
+    ]
+  },
+  {
+    "id": "phoenix-liveview-session",
+    "title": "Phoenix LiveView reconnect and event handling",
+    "category": "Web",
+    "when": "A LiveView screen updates from server events and needs correct reconnect behavior.",
+    "tags": [
+      "phoenix liveview",
+      "liveview",
+      "handle_event",
+      "phx-submit",
+      "phoenix.pubsub"
+    ],
+    "dependencies": [
+      "Phoenix LiveView",
+      "LiveViewTest"
+    ],
+    "steps": [
+      "Load the initial authorized record for both disconnected and connected renders. Subscribe to updates only during the connected mount.",
+      "Validate event parameters through changesets, checking the current record and user before each write. Keep persistent changes in the domain context.",
+      "Apply PubSub updates using stable IDs and a version comparison. Reload canonical state after reconnect and preserve an explicit unsaved draft indicator."
+    ],
+    "checks": [
+      "Test the first HTML response and the connected view. Exercise validation failures and save with a concurrent update.",
+      "Disconnect and reconnect. Confirm the view catches up without duplicate rows or repeated notifications."
+    ],
+    "avoid": [
+      "Socket assigns alone cannot guarantee durable delivery or prevent duplicate side effects."
+    ]
+  },
+  {
+    "id": "fastapi-response-contract",
+    "title": "FastAPI request and response boundaries",
+    "category": "API",
+    "when": "An endpoint must validate input, expose a stable OpenAPI schema and filter internal fields.",
+    "tags": [
+      "fastapi",
+      "pydantic",
+      "response_model",
+      "apirouter",
+      "fastapi depends"
+    ],
+    "dependencies": [
+      "FastAPI",
+      "Pydantic",
+      "HTTP test client"
+    ],
+    "steps": [
+      "Define separate request and response models. Set explicit rules for unknown fields and distinguish an omitted update field from an explicit null.",
+      "Inject the authenticated actor and database unit of work through dependencies. Query resources using the authorized scope.",
+      "Declare the public response model and return compatible data. Translate domain conflicts into the agreed status codes and document non-success payloads."
+    ],
+    "checks": [
+      "Inspect generated OpenAPI and test malformed input, a different workspace and a valid request with a private field in the stored record.",
+      "Verify the private field never reaches the client."
+    ],
+    "avoid": [
+      "Returning a prebuilt Response can skip response-model filtering."
+    ]
+  },
+  {
+    "id": "django-atomic-write",
+    "title": "Django transactional changes",
+    "category": "API",
+    "when": "A Django operation updates multiple records or schedules work that depends on committed data.",
+    "tags": [
+      "django",
+      "transaction.atomic",
+      "on_commit",
+      "django orm",
+      "select_for_update"
+    ],
+    "dependencies": [
+      "Django ORM",
+      "Transactional database"
+    ],
+    "steps": [
+      "List the invariant and express uniqueness in the database where possible. Keep related writes in a short atomic block.",
+      "Use a conditional update or a supported row lock when concurrent requests can modify the same state. Handle expected database exceptions outside the block.",
+      "Use on_commit for expendable notifications. For required delivery, write an outbox record in the transaction and retry independently."
+    ],
+    "checks": [
+      "Force the second write to fail and check for zero persistent partial changes.",
+      "Use a transaction-capable test fixture to verify callbacks and race two identical submissions on the intended database engine."
+    ],
+    "avoid": [
+      "A passing SQLite test does not prove row-lock behavior on another database."
+    ]
+  },
+  {
+    "id": "drf-list-detail-scope",
+    "title": "Django REST Framework query scope",
+    "category": "API",
+    "when": "A serializer or viewset returns lists and detail records across users or workspaces.",
+    "tags": [
+      "django rest framework",
+      "drf",
+      "modelviewset",
+      "modelserializer",
+      "get_queryset"
+    ],
+    "dependencies": [
+      "Django REST Framework",
+      "APIClient"
+    ],
+    "steps": [
+      "Start get_queryset with the caller's authorized records before filtering, counting or pagination. Apply the same scope to detail actions.",
+      "Declare public serializer fields explicitly. Set ownership from request context on create, then restrict related object choices to authorized records.",
+      "Add select_related or prefetch_related for relationships the serializer traverses. Check that ordering includes a deterministic tie breaker."
+    ],
+    "checks": [
+      "Create two workspaces and compare list counts, detail visibility and accepted relationship IDs for each actor.",
+      "Count SQL queries for one row and a full page."
+    ],
+    "avoid": [
+      "Object permission checks on detail requests alone cannot filter a list response."
+    ]
+  },
+  {
+    "id": "flask-factory-isolation",
+    "title": "Flask application factories",
+    "category": "API",
+    "when": "A Flask service needs independent environments, reusable blueprints or isolated tests.",
+    "tags": [
+      "flask",
+      "create_app",
+      "blueprint",
+      "flask extensions",
+      "flask testing"
+    ],
+    "dependencies": [
+      "Flask",
+      "Flask test client"
+    ],
+    "steps": [
+      "Construct the app in a factory and load environment-specific configuration before binding extensions. Register routes through blueprints.",
+      "Resolve request-local resources inside a request or application context and release them on teardown, including exception paths.",
+      "Build a fixture that creates a fresh app with disposable storage and stubbed integrations. Use the request client for route-level tests."
+    ],
+    "checks": [
+      "Instantiate two apps with different settings in one process and verify their storage and configuration stay separate.",
+      "Exercise a failing handler followed by a successful request and inspect cleanup."
+    ],
+    "avoid": [
+      "Importing one concrete application from every module risks circular imports and state leakage."
+    ]
+  },
+  {
+    "id": "express-error-pipeline",
+    "title": "Express middleware and failure paths",
+    "category": "API",
+    "when": "An Express endpoint hangs, sends multiple responses or drops asynchronous errors.",
+    "tags": [
+      "express",
+      "express.js",
+      "expressjs",
+      "express middleware",
+      "next(err)",
+      "node express"
+    ],
+    "dependencies": [
+      "Express",
+      "HTTP route test harness"
+    ],
+    "steps": [
+      "Trace middleware registration order including parsers, authentication, router mounts, missing routes and final error handling.",
+      "Check the installed Express major version. Forward async failures according to its promise handling rules. End each branch by returning a response or passing control exactly once.",
+      "Keep the error handler's four parameters. Map expected domain errors to stable JSON. If headers are already sent, delegate rather than writing another body."
+    ],
+    "checks": [
+      "Test malformed JSON, a missing resource, a rejected handler and a successful request after the failure.",
+      "Assert status, content type and exactly one completion for each case."
+    ],
+    "avoid": [
+      "Mixing callbacks and promise-based completion can call the next handler twice."
+    ]
+  },
+  {
+    "id": "nestjs-dto-validation",
+    "title": "NestJS validation parity",
+    "category": "API",
+    "when": "A NestJS controller accepts unexpected fields or behaves differently in integration tests.",
+    "tags": [
+      "nestjs",
+      "nest.js",
+      "validationpipe",
+      "class-validator",
+      "nestjs controller"
+    ],
+    "dependencies": [
+      "NestJS",
+      "Project validation library"
+    ],
+    "steps": [
+      "Use runtime DTO classes for validated payloads. Mark each allowed field and define conversion rules explicitly for path and query parameters.",
+      "Factor shared application setup into a function used by production and test bootstrap. Confirm global prefix, validation pipe, filters and guards match.",
+      "Override the outbound provider in a test module while keeping the controller and validation boundary real. Ensure invalid requests never reach the provider."
+    ],
+    "checks": [
+      "Send missing, extra and malformed fields and compare errors with the documented contract.",
+      "Check boolean strings and numeric boundaries against the intended conversion rules."
+    ],
+    "avoid": [
+      "TypeScript interfaces alone do not provide runtime validation metadata."
+    ]
+  },
+  {
+    "id": "fastify-schema-route",
+    "title": "Fastify route schemas and serialization",
+    "category": "API",
+    "when": "A Fastify plugin adds typed HTTP routes or needs stable response serialization.",
+    "tags": [
+      "fastify",
+      "fastify.inject",
+      "fastify plugin",
+      "fastify schema"
+    ],
+    "dependencies": [
+      "Fastify",
+      "Server-owned JSON schemas"
+    ],
+    "steps": [
+      "Register shared schemas in a scope visible to the plugin. Give each schema a stable ID and separate params, query, body and response contracts.",
+      "Declare public response properties by status code. Keep database-dependent business checks in the request lifecycle after structural validation.",
+      "Build an isolated server with the actual plugin order. Exercise the routes through inject and close the server when done."
+    ],
+    "checks": [
+      "Send incorrect primitives and unexpected fields. Inspect the accepted values for coercion or stripping.",
+      "Verify success and error responses omit private properties and match their status-specific schemas."
+    ],
+    "avoid": [
+      "Accept schema definitions only from trusted application code."
+    ]
+  },
+  {
+    "id": "rails-association-loading",
+    "title": "Rails association loading and pagination",
+    "category": "API",
+    "when": "A Rails collection endpoint slows down as a page grows or duplicates rows through joins.",
+    "tags": [
+      "rails",
+      "ruby on rails",
+      "activerecord",
+      "active record",
+      "rails n+1"
+    ],
+    "dependencies": [
+      "Rails",
+      "Active Record",
+      "SQL query log"
+    ],
+    "steps": [
+      "Capture the SQL from a representative request and identify associations accessed inside each serializer or partial.",
+      "Scope the base relation to the caller. Use preloading for display-only associations and explicit joins for filtering. Inspect how joins affect row counts.",
+      "Apply deterministic ordering and pagination to distinct parent records. Keep selected foreign keys available to the preloader."
+    ],
+    "checks": [
+      "Compare query counts for one parent and a full page.",
+      "Seed parents with zero and multiple children and verify totals, uniqueness and the next page boundary."
+    ],
+    "avoid": [
+      "Eager-loading every association can increase memory use while leaving the slow filter unchanged."
+    ]
+  },
+  {
+    "id": "laravel-queue-delivery",
+    "title": "Laravel queued work and safe retries",
+    "category": "API",
+    "when": "A Laravel request dispatches a job after a database change or retries an external operation.",
+    "tags": [
+      "laravel",
+      "artisan queue",
+      "shouldqueue",
+      "laravel jobs",
+      "aftercommit"
+    ],
+    "dependencies": [
+      "Laravel",
+      "Configured queue driver",
+      "Disposable worker environment"
+    ],
+    "steps": [
+      "Persist an operation identifier with the domain change. Dispatch after commit so a worker cannot read half-written state.",
+      "Reload the record in the job and guard repeat effects with the operation ID. Distinguish retryable transport failures from permanent input failures.",
+      "Set bounded attempts and backoff. Align worker timeout with the driver's visibility window. Record failed job IDs and define a manual reconciliation path."
+    ],
+    "checks": [
+      "Roll back the originating transaction and verify no job is sent.",
+      "Replay a completed job and simulate a lost acknowledgment using a fake upstream service."
+    ],
+    "avoid": [
+      "Queue fakes can verify dispatch intent but cannot establish worker serialization or timeout behavior."
+    ]
+  },
+  {
+    "id": "aspnetcore-http-tests",
+    "title": "ASP.NET Core HTTP integration",
+    "category": "API",
+    "when": "An ASP.NET Core endpoint needs realistic middleware, binding, persistence and authorization tests.",
+    "tags": [
+      "asp.net core",
+      "aspnetcore",
+      "minimal api",
+      "webapplicationfactory",
+      "dotnet api",
+      "aspnet",
+      "asp.net"
+    ],
+    "dependencies": [
+      "ASP.NET Core",
+      "WebApplicationFactory",
+      "Test persistence provider"
+    ],
+    "steps": [
+      "Start the actual application entry point in a test host. Replace only storage and external clients with isolated equivalents before creating the HTTP client.",
+      "Keep routing, binding, filters and validation in the pipeline. Provide deterministic test identities through a test-only authentication handler and preserve authorization policies.",
+      "Seed distinct request scopes and verify stored state from a fresh service scope after the request."
+    ],
+    "checks": [
+      "Disable automatic redirects when checking unauthenticated behavior. Compare unauthorized, forbidden, invalid and valid responses.",
+      "Check headers, payload casing and persistence after a failed write."
+    ],
+    "avoid": [
+      "An in-memory provider may skip relational constraints. Use a matching engine when those constraints determine correctness."
+    ]
+  },
+  {
+    "id": "spring-mvc-contract",
+    "title": "Spring Boot MVC request contracts",
+    "category": "API",
+    "when": "A Spring controller needs verification of JSON binding, validation, exception mapping and permissions.",
+    "tags": [
+      "spring boot",
+      "spring mvc",
+      "springboot",
+      "mockmvc",
+      "webmvctest",
+      "spring-webmvc",
+      "spring web"
+    ],
+    "dependencies": [
+      "Spring MVC",
+      "MockMvc",
+      "Project test runner"
+    ],
+    "steps": [
+      "Use a web slice for controller contracts. Supply the controller's collaborators and include the real exception advice and expected security configuration.",
+      "Send realistic JSON and content negotiation headers. Exercise the same converters and validation annotations used by the live application.",
+      "Assert both response shape and service interaction. Move transaction, database and server-container behavior to focused integration tests."
+    ],
+    "checks": [
+      "Verify malformed payloads, invalid fields, missing permissions and a successful request with the intended role.",
+      "Confirm the service receives no call after validation fails and the error response exposes only public fields."
+    ],
+    "avoid": [
+      "Calling controller methods directly bypasses binding and filter behavior."
+    ]
+  },
+  {
+    "id": "gin-request-context",
+    "title": "Gin request binding and cancellation",
+    "category": "API",
+    "when": "A Gin handler needs explicit validation and bounded downstream calls.",
+    "tags": [
+      "gin-gonic",
+      "gin framework",
+      "gin.context",
+      "shouldbindjson",
+      "gin router",
+      "gin"
+    ],
+    "dependencies": [
+      "Go",
+      "Gin",
+      "net/http/httptest"
+    ],
+    "steps": [
+      "Bind one request shape with an explicit binder and handle its error before writing a response. Use pointer fields when omitted values differ from zero values.",
+      "Pass the request context to database and service calls. Set a bounded timeout for dependencies and release the cancel function.",
+      "Separate response writing from domain logic. Return immediately after an error response so no later branch writes a second status."
+    ],
+    "checks": [
+      "Use a recorder with the registered router to test invalid input, a legitimate zero, a missing field and a successful response.",
+      "Cancel a request while the fake service is waiting and confirm work stops."
+    ],
+    "avoid": [
+      "Never retain the pooled Gin context in asynchronous work after the request ends."
+    ]
+  },
+  {
+    "id": "axum-extractors",
+    "title": "Axum typed request extraction",
+    "category": "API",
+    "when": "An Axum route combines state, path parameters, headers and a JSON request body.",
+    "tags": [
+      "axum",
+      "axum router",
+      "axum extract",
+      "tower service",
+      "intoresponse"
+    ],
+    "dependencies": [
+      "Rust",
+      "Axum",
+      "Tower test utilities"
+    ],
+    "steps": [
+      "Separate shared application state from per-request data. Construct the router with an explicit state type and test doubles for outbound services.",
+      "Put request-part extractors before the single body-consuming extractor. Handle expected rejections with a public response type.",
+      "Translate domain failures through IntoResponse. Keep lock guards out of awaited I/O and scope request body limits to the intended route."
+    ],
+    "checks": [
+      "Exercise the router as a service with missing headers, wrong content type, malformed JSON and a valid payload.",
+      "Assert rejected requests leave the fake store unchanged and response headers match the agreed contract."
+    ],
+    "avoid": [
+      "Attempting to read the body twice or returning raw internal errors makes the public contract unreliable."
+    ]
+  }
+]

@@ -5,6 +5,7 @@ import json
 import re
 from datetime import timedelta
 
+from . import capacity, workflow
 from .mcp_activity import mcp_last_seen
 from .membership import JAYUS, initial_agent, member
 from .models import (
@@ -155,14 +156,14 @@ def check_dependencies(task: dict, tasks: dict[str, dict]) -> bool:
     return all(tasks.get(dep, {}).get("status") == "done" for dep in task["dependencies"])
 
 
-def dispatchable_tasks(tasks: dict[str, dict], agent_id: str) -> list[dict]:
+def dispatchable_tasks(db, pid, tasks: dict[str, dict], agent_id: str) -> list[dict]:
     return sorted(
         (
             task
             for task in tasks.values()
             if task["owner"] == agent_id
             and task["status"] == "ready"
-            and check_dependencies(task, tasks)
+            and workflow.eligible(db, pid, tasks, task)
         ),
         key=lambda task: (-PRIORITIES[task["priority"]], task["created_at"]),
     )
@@ -271,6 +272,8 @@ def check_task(db, project_id: str, task: dict, previous: dict | None) -> None:
     if status == "done" and (not task["completion_summary"] or not task["verification"]):
         raise HubError(422, "Record a completion summary and verification before marking done")
 
+    workflow.check(db, project_id, task, tasks, previous)
+
 
 def check_task_actor(actor: Actor, task: dict, *, previous: dict | None = None) -> None:
     if actor.role in {"admin", "member"}:
@@ -359,6 +362,7 @@ def create_task(db, actor: Actor, project_id: str, data: TaskCreate) -> dict:
     if task["status"] not in ("backlog", "ready"):
         raise HubError(422, "New tasks must be backlog or ready")
     check_task_actor(actor, task)
+    workflow.authorize_edit(db, project_id, actor, task)
     check_task(db, project_id, task, None)
     return set_task_update(db, project_id, actor.id, task, "task.created")
 
@@ -412,6 +416,7 @@ def summarize_agents(db, project_id: str) -> list[dict]:
             item["recipient"] == agent_id and item["delivered_at"] is None for item in messages
         )
         agent["ready_count"] = queued_tasks
+        agent["unavailable"] = capacity.unavailable(db, project_id, agent_id)
         agent["queued"] = queued_tasks + queued_messages
         agent["blocker"] = agent["blocker"] or next(
             (task["blocker"] for task in assigned if task["status"] == "blocked"),
@@ -444,6 +449,78 @@ def summarize_agents(db, project_id: str) -> list[dict]:
     return agents
 
 
+def send_message(db, actor: Actor, pid: str, data: MessageCreate) -> dict:
+    payload = data.model_dump(exclude={"request_id"})
+    if data.request_id:
+        request_key = hashlib.sha256(f"{actor.id}:{data.request_id}".encode()).hexdigest()
+        fingerprint = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
+        prior = db.execute(
+            "SELECT data FROM entities WHERE project_id=? AND kind='message_request' AND id=?",
+            (pid, request_key),
+        ).fetchone()
+        if prior:
+            receipt = json.loads(prior[0])
+            if receipt["fingerprint"] != fingerprint:
+                raise HubError(409, "Message request ID already used for different content")
+            return entity(db, pid, "message", receipt["message_id"])
+    recipient(db, pid, data.recipient)
+    if data.recipient == actor.id:
+        raise HubError(422, "Choose another participant")
+    if data.task_id:
+        entity(db, pid, "task", data.task_id)
+    if data.reply_to:
+        original = entity(db, pid, "message", data.reply_to)
+        if (
+            original["recipient"] not in {actor.id, actor.agent_id}
+            or original["sender"] != data.recipient
+        ):
+            raise HubError(403, "Replies must match the original conversation")
+        if data.task_id is not None and data.task_id != original["task_id"]:
+            raise HubError(422, "Replies use the original message's task")
+        payload["task_id"] = original["task_id"]
+        payload["type"] = "reply"
+    elif data.type == "reply":
+        raise HubError(422, "A reply needs the original message ID")
+    waiting = sum(
+        message["recipient"] == data.recipient and message["delivered_at"] is None
+        for message in entities(db, pid, "message")
+    )
+    if waiting >= 150:
+        raise HubError(429, "Recipient queue is full. Ask the participant to read the inbox")
+    message = save(
+        db,
+        pid,
+        "message",
+        {
+            "id": new_id("msg"),
+            "project_id": pid,
+            **payload,
+            "sender": actor.id,
+            "created_at": now(),
+            "delivered_at": None,
+            "acknowledged_at": None,
+            "acted_at": None,
+            "origin": "human" if actor.role in {"admin", "member"} else "agent",
+        },
+    )
+    if data.request_id:
+        save(
+            db,
+            pid,
+            "message_request",
+            {"id": request_key, "fingerprint": fingerprint, "message_id": message["id"]},
+        )
+    emit(
+        db,
+        pid,
+        "message.stored",
+        actor.id,
+        message_id=message["id"],
+        recipient=message["recipient"],
+    )
+    return message
+
+
 class Coordination:
     def __init__(self, store: Store, *, demo: bool = False):
         self.store = store
@@ -460,6 +537,7 @@ class Coordination:
                 "tasks": entities(db, pid, "task"),
                 "decisions": entities(db, pid, "decision"),
             }
+            workflow.decorate(db, pid, state["tasks"], state["agents"], project["paused"])
             if include_dashboard:
                 messages = participant_messages(db, pid, actor)[-500:]
                 for item in messages:
@@ -547,7 +625,9 @@ class Coordination:
             return create_task(db, actor, pid, data)
 
     def update_task(self, actor: Actor, project_id: str | None, task_id: str, data: TaskUpdate) -> dict:
-        patch = data.model_dump(exclude_unset=True, exclude={"revision"})
+        patch = data.model_dump(
+            exclude_unset=True, exclude={"revision", "reassign_reason", "reassign_snapshot"}
+        )
         with self.store.transaction() as db:
             pid = project_scope(db, actor, project_id)
             previous = entity(db, pid, "task", task_id)
@@ -575,6 +655,7 @@ class Coordination:
                     if not run or run["state"] != "active":
                         raise HubError(409, "Use ready status so the assigned runner can claim work")
             check_task_actor(actor, task, previous=previous)
+            workflow.authorize_edit(db, pid, actor, task, previous, data)
             check_task(db, pid, task, previous)
             return set_task_update(db, pid, actor.id, task, "task.updated")
 
@@ -614,9 +695,16 @@ class Coordination:
                 task["owner"] == actor.id and task["status"] == "in_progress" for task in tasks.values()
             ):
                 return {"task": None, "reason": "already_working"}
-            available = dispatchable_tasks(tasks, actor.id)
+            if capacity.unavailable(db, pid, actor.id):
+                return {"task": None, "reason": "unavailable"}
+            available = dispatchable_tasks(db, pid, tasks, actor.id)
             if not available:
                 follow_ups = blocked_task_follow_ups(tasks, entities(db, pid, "message"), actor.id)
+                follow_ups = {
+                    tid: items
+                    for tid, items in follow_ups.items()
+                    if workflow.eligible(db, pid, tasks, tasks[tid])
+                }
                 if not follow_ups:
                     return {"task": None, "reason": "no_ready_task"}
                 task_id, messages = next(iter(follow_ups.items()))
@@ -648,75 +736,7 @@ class Coordination:
     def send(self, actor: Actor, project_id: str | None, data: MessageCreate) -> dict:
         with self.store.transaction() as db:
             pid = project_scope(db, actor, project_id)
-            payload = data.model_dump(exclude={"request_id"})
-            if data.request_id:
-                request_key = hashlib.sha256(f"{actor.id}:{data.request_id}".encode()).hexdigest()
-                fingerprint = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
-                prior = db.execute(
-                    "SELECT data FROM entities WHERE project_id=? AND kind='message_request' AND id=?",
-                    (pid, request_key),
-                ).fetchone()
-                if prior:
-                    receipt = json.loads(prior[0])
-                    if receipt["fingerprint"] != fingerprint:
-                        raise HubError(409, "Message request ID already used for different content")
-                    return entity(db, pid, "message", receipt["message_id"])
-            recipient(db, pid, data.recipient)
-            if data.recipient == actor.id:
-                raise HubError(422, "Choose another participant")
-            if data.task_id:
-                entity(db, pid, "task", data.task_id)
-            if data.reply_to:
-                original = entity(db, pid, "message", data.reply_to)
-                if (
-                    original["recipient"] not in {actor.id, actor.agent_id}
-                    or original["sender"] != data.recipient
-                ):
-                    raise HubError(403, "Replies must match the original conversation")
-                if data.task_id is not None and data.task_id != original["task_id"]:
-                    raise HubError(422, "Replies use the original message's task")
-                payload["task_id"] = original["task_id"]
-                payload["type"] = "reply"
-            elif data.type == "reply":
-                raise HubError(422, "A reply needs the original message ID")
-            waiting = sum(
-                message["recipient"] == data.recipient and message["delivered_at"] is None
-                for message in entities(db, pid, "message")
-            )
-            if waiting >= 150:
-                raise HubError(429, "Recipient queue is full. Ask the participant to read the inbox")
-            message = save(
-                db,
-                pid,
-                "message",
-                {
-                    "id": new_id("msg"),
-                    "project_id": pid,
-                    **payload,
-                    "sender": actor.id,
-                    "created_at": now(),
-                    "delivered_at": None,
-                    "acknowledged_at": None,
-                    "acted_at": None,
-                    "origin": "human" if actor.role in {"admin", "member"} else "agent",
-                },
-            )
-            if data.request_id:
-                save(
-                    db,
-                    pid,
-                    "message_request",
-                    {"id": request_key, "fingerprint": fingerprint, "message_id": message["id"]},
-                )
-            emit(
-                db,
-                pid,
-                "message.stored",
-                actor.id,
-                message_id=message["id"],
-                recipient=message["recipient"],
-            )
-            return message
+            return send_message(db, actor, pid, data)
 
     def inbox_since(self, actor: Actor, after: int, limit: int) -> dict:
         """Replay addressed messages after a stable event ID, independent of acknowledgment."""

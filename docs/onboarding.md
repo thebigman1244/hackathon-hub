@@ -7,11 +7,19 @@ The coordinator and dashboard must be upgraded together. Back up the volume and 
 ## Sign in and start
 
 1. Open **Setup & readiness** after signing in with your own Hub account. Pick a recognizable device name. Register a separate device for another computer or WSL environment. Return by name if the browser has forgotten your selection. You can leave at any time. Continue saves the current answers and step.
-2. Bryce uses Codex for backend and integration. Nicholas uses Claude Code for frontend. Vihaan uses Claude Code for orchestration. Jayus uses Claude Code as Senior Engineer & Code Reviewer. He can read assigned reviews in the browser before finishing setup. His engineering profile requires a verified Claude Code session and checkout. Project membership determines the profile.
+2. Bryce uses Codex and Nicholas uses Claude Code. Both can own full features or shared layers. Vihaan uses Claude Code for orchestration. Jayus uses Claude Code as Senior Engineer & Code Reviewer. He can read assigned reviews in the browser before finishing setup. His engineering profile requires a verified Claude Code session and checkout. Project membership determines the profile.
 3. On a coding device, use the [OS instructions](helper.md), download the helper from Setup, compare its SHA-256 and run the generated command in the download folder. Enter the code at the hidden terminal prompt. Trust only your own Hub, software and checkout. Approve changes individually. Use your own GitHub and native subscription accounts. No model API key is needed for coding.
 4. Choose optional tools. Use Repair after changing preferences. Check [native sign-in and launch](helper-native.md), then use the verification prompt in the newly launched session. For installed Saver or Ponytail, invoke the skill or inspect the actual hook mode before using its activation prompt. A missing or inactive skill must remain pending. Tools has the [version registry](skills.md) and manual installation details. ECC and concise status are requested on demand. Check Jev companion readiness separately.
 5. Bryce and Jayus can configure [personal Venice](venice.md). An inference-only key, compatible live model and limits are personal. Verification contacts Venice on request. The separate inference action sends the displayed selection and can cost money. Manual review remains available without Venice.
 6. Run **Check collaboration**. Open the readiness results and follow the first unresolved required action. Recheck after a repair. Use the summary to launch, find tasks, contact the team, share files, retrieve project memory and handle reviews.
+
+## From Setup to a working session
+
+Profile 1.2 keeps the existing device checks. Optional guidance does not change access, require new credentials, or install a second system of hooks. After pairing, choose a task in the last step to copy a short read-only briefing prompt. Vihaan can inspect coordination across active tasks. Each implementer can choose their assigned work. The default prompt lists recent work. No request is sent until you run the prompt in your own native client. This can use subscription allowance.
+
+Confirm `whoami` and the project. Retrieve `task_resume(task_id)`, check the expected owner and revision, and review any truncation indicators before acting. For domain guidance, use `skill_load(skill_id, revision)` on a relevant recommendation. Use `skill_search` only when a narrower query would help. Tools also supports manual browsing. Seeing a recommendation does not establish installation, activation or compatibility. Inspect local hooks before changing anything.
+
+Use Team readiness for your own readiness checklist, availability and actual reset windows. Confirm the Event plan scope, authorized start, freeze and designated merge owner. Check Contracts & handoffs for the affected interface version and fixture. Work on a distinct task branch and send a five-line handoff at meaningful boundaries. Use the [team playbook](../EVENT_PLAYBOOK.md) and your pack’s offline card if the Hub or a provider goes down.
 
 ## Jayus’s engineering workflow
 

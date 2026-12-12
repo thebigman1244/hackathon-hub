@@ -1,0 +1,784 @@
+[
+  {
+    "id": "android-state",
+    "title": "Android screen recovery",
+    "category": "Mobile",
+    "when": "Use when a form, list or navigation route must survive activity recreation and process loss.",
+    "tags": [
+      "android",
+      "jetpack compose",
+      "androidmanifest.xml",
+      "savedstatehandle",
+      "viewmodel",
+      "activity recreation"
+    ],
+    "dependencies": [
+      "Android SDK",
+      "An emulator or Android device"
+    ],
+    "steps": [
+      "List the smallest state needed to reconstruct the screen. Save a draft ID, query and scroll anchor. Store substantial draft content in the app data layer.",
+      "Retain screen work in a ViewModel. Use SavedStateHandle or rememberSaveable for compact restorable values and rehydrate records by ID.",
+      "Give writes a stable operation ID. On recreation, reconcile any pending operation with persisted results before enabling a retry."
+    ],
+    "checks": [
+      "Rotate while editing and confirm selection and draft text return.",
+      "Background the app, simulate process death, then reopen from Recents. A submitted draft must have exactly one saved record."
+    ],
+    "avoid": [
+      "A ViewModel alone cannot recover from process death. Never put credentials or large objects in saved state."
+    ]
+  },
+  {
+    "id": "ios-navigation",
+    "title": "iOS deep links and restoration",
+    "category": "Mobile",
+    "when": "Use when SwiftUI must open a specific item from a URL and restore navigation safely.",
+    "tags": [
+      "ios",
+      "swiftui",
+      "navigationstack",
+      "universal links",
+      "scenestorage",
+      "xcodeproj",
+      ".xcodeproj"
+    ],
+    "dependencies": [
+      "Xcode",
+      "iOS simulator or test device"
+    ],
+    "steps": [
+      "Represent each supported route with a typed destination and an item ID. Allow only recognized hosts and path shapes and validate each identifier.",
+      "Have one scene coordinator process both cold and warm links. Wait for the signed-in account and model store before changing the navigation path.",
+      "Restore a short, versioned route per scene. On sign-out discard old paths. If an item disappeared, display its parent list with a recovery message."
+    ],
+    "checks": [
+      "Open the same link twice and confirm a single destination.",
+      "Reopen a removed item and switch accounts during loading. No previous account content should appear."
+    ],
+    "avoid": [
+      "Do not infer access from a URL or restore a whole serialized model graph."
+    ]
+  },
+  {
+    "id": "flutter-layout",
+    "title": "Flutter constraints and keyboard layout",
+    "category": "Mobile",
+    "when": "Use for overflowing Flutter screens, forms or lists across small and large devices.",
+    "tags": [
+      "flutter",
+      "dart widget",
+      "pubspec.yaml",
+      "layoutbuilder",
+      "renderflex",
+      "widget test"
+    ],
+    "dependencies": [
+      "Flutter SDK",
+      "Widget test target"
+    ],
+    "steps": [
+      "Record the failing viewport, inset and text scale. Walk up the widget tree to find where a flex child first receives an unbounded main axis.",
+      "Choose one scrolling owner for the page. Use slivers for a mixed header and long list, or bound the list inside a finite-height region.",
+      "Adapt to available width with LayoutBuilder. Keep controller ownership above layout branches and preserve stable item keys across reordering."
+    ],
+    "checks": [
+      "Run a widget test with large text, narrow width and a bottom inset. Scroll to and activate the final action.",
+      "Resize midway through editing. Assert no layout exception and no loss of draft or focus."
+    ],
+    "avoid": [
+      "Avoid nested unbounded scroll views and fixed heights chosen only to hide overflow on one phone."
+    ]
+  },
+  {
+    "id": "react-native-lists",
+    "title": "React Native list responsiveness",
+    "category": "Mobile",
+    "when": "Use when gestures lag or a large mobile list flashes blank rows while scrolling.",
+    "tags": [
+      "react native",
+      "react-native",
+      "flatlist",
+      "sectionlist",
+      "virtualizedlist",
+      "metro bundler"
+    ],
+    "dependencies": [
+      "React Native app",
+      "A representative device and release build"
+    ],
+    "steps": [
+      "Reproduce with a fixed list and scripted gesture. Compare JS work, UI frame timing, image decoding and network waits on a release build.",
+      "Normalize records by stable ID and keep untouched row props stable. Move input state out of recycled cells when it must survive scrolling.",
+      "Request thumbnail-sized images. Tune a single window or batch parameter per measurement. Use fixed item offsets only when measured heights are predictable."
+    ],
+    "checks": [
+      "Fling through long data while updating one record. Confirm no recycled row displays another record’s draft.",
+      "Repeat with dynamic font sizing and record frame timing and memory against the same baseline."
+    ],
+    "avoid": [
+      "Do not treat debug frame rates as release performance or disable virtualization to hide state bugs."
+    ]
+  },
+  {
+    "id": "expo-runtime",
+    "title": "Expo native compatibility",
+    "category": "Mobile",
+    "when": "Use when an Expo feature needs a native module, permission or configuration plugin.",
+    "tags": [
+      "expo go",
+      "expo sdk",
+      "expo-router",
+      "expo development build",
+      "eas build",
+      "expo app",
+      "expo"
+    ],
+    "dependencies": [
+      "Expo project",
+      "Approved target device or simulator"
+    ],
+    "steps": [
+      "Identify whether the current native binary contains the module and permissions. Read the project SDK and lockfile before selecting a compatible package.",
+      "Use an existing development build where possible. If native dependencies or configuration changed, rebuild the intended target with the team’s approved build process.",
+      "Show a user-triggered permission request and a usable denied state. Prepare an installable rehearsal build with bundled assets for unreliable venue Wi-Fi."
+    ],
+    "checks": [
+      "Launch the rehearsal binary without Metro and verify the first screen loads.",
+      "On the intended device accept, deny and revoke access. Confirm the UI can recover without duplicate prompts."
+    ],
+    "avoid": [
+      "A JavaScript refresh cannot add a native module. Keep signing credentials local and obtain approval before using paid build services."
+    ]
+  },
+  {
+    "id": "pwa-offline",
+    "title": "Progressive web app offline shell",
+    "category": "Mobile",
+    "when": "Use for an installable web app that needs resilient startup during network interruptions.",
+    "tags": [
+      "pwa",
+      "progressive web app",
+      "service worker cache",
+      "web app manifest",
+      "offline shell",
+      "cache storage"
+    ],
+    "dependencies": [
+      "HTTPS or localhost",
+      "Service worker capable browser"
+    ],
+    "steps": [
+      "Map the launch URL, manifest scope, icon paths and navigation fallback. Keep the shell usable without API responses and clearly date any stale public data.",
+      "Precache only versioned build assets and a fallback page. Isolate cache names per application and retain old assets while older pages may still need them.",
+      "Offer a reload when a compatible update is ready and unsaved edits are safe. Bypass caches for authentication, personal data and write requests."
+    ],
+    "checks": [
+      "Load online once, close the app, disable networking and reopen from the installed icon.",
+      "Release a new build with an old tab open. Confirm both the old page and the updated app can fetch their chunks."
+    ],
+    "avoid": [
+      "Do not cache every successful response or present queued submissions as confirmed."
+    ]
+  },
+  {
+    "id": "mobile-camera",
+    "title": "Mobile camera capture and import",
+    "category": "Mobile",
+    "when": "Use for camera-backed forms, document capture or image upload on phones.",
+    "tags": [
+      "camera capture",
+      "photo picker",
+      "mobile camera",
+      "camera permission",
+      "exif orientation",
+      "image picker"
+    ],
+    "dependencies": [
+      "Platform capture or picker API",
+      "Test images with varied orientation"
+    ],
+    "steps": [
+      "Offer a picker when a new capture is unnecessary. Request camera access only after the user starts capture and explain any downstream upload.",
+      "Decode a bounded preview with orientation applied once. Keep a local reference until confirmation and remove location metadata from shared derivatives by default.",
+      "Cancel outstanding processing on replacement, release camera resources when backgrounded and make repeated upload taps reuse a single operation ID."
+    ],
+    "checks": [
+      "Check portrait, mirrored and oversized photos plus a cancelled picker.",
+      "Deny camera access and retry via the picker. Confirm the exported image has the intended orientation and no unintended location data."
+    ],
+    "avoid": [
+      "Keep private images and temporary paths out of logs and shared demo fixtures."
+    ]
+  },
+  {
+    "id": "electron-boundary",
+    "title": "Electron desktop permissions",
+    "category": "Formats",
+    "when": "Use when a desktop renderer needs native file access or another privileged operation.",
+    "tags": [
+      "electron",
+      "browserwindow",
+      "contextbridge",
+      "electron ipc",
+      "preload script"
+    ],
+    "dependencies": [
+      "Electron project",
+      "Packaged build on a target desktop"
+    ],
+    "steps": [
+      "Keep the renderer isolated and sandboxed with Node integration disabled. Define one narrow preload method for each user action.",
+      "Validate sender, frame origin, argument shape and size in the main process. Let the native picker select the file and return a short-lived handle scoped to that window.",
+      "Allow only intended navigation and new windows. Return clear cancellation and permission errors without exposing local paths."
+    ],
+    "checks": [
+      "Cancel a picker and confirm no pending operation remains.",
+      "Verify that an unexpected frame cannot invoke file operations and that a handle expires when its window closes."
+    ],
+    "avoid": [
+      "Never expose a general IPC sender, arbitrary filesystem paths or shell execution to page code."
+    ]
+  },
+  {
+    "id": "tauri-capabilities",
+    "title": "Tauri scoped commands",
+    "category": "Formats",
+    "when": "Use for Tauri apps that bridge webviews to native commands or plugins.",
+    "tags": [
+      "tauri",
+      "tauri.conf.json",
+      "src-tauri",
+      "tauri capability",
+      "tauri plugin"
+    ],
+    "dependencies": [
+      "Tauri project",
+      "Rust toolchain and target platform dependencies"
+    ],
+    "steps": [
+      "List each window label, allowed action and resource. Inspect which capability files match that window and review the combined permission set.",
+      "Choose a narrow plugin scope or a typed Rust command. Validate actual resolved resources on the native side and return a small serializable result.",
+      "Keep slow work off the UI thread. Emit progress only to the requesting window and stop work when the job is cancelled."
+    ],
+    "checks": [
+      "Build the packaged target. Exercise the action from its intended window and verify an unrelated view lacks the privilege.",
+      "Test a declined permission and a missing resource with a visible recovery path."
+    ],
+    "avoid": [
+      "Do not expand a shared capability to all windows to fix one permission failure."
+    ]
+  },
+  {
+    "id": "qt-workers",
+    "title": "Qt responsive worker jobs",
+    "category": "Formats",
+    "when": "Use when a long Qt or PySide operation freezes the UI or outlives a closed view.",
+    "tags": [
+      "qt widgets",
+      "pyside",
+      "pyqt",
+      "qthread",
+      "qobject",
+      "qt signals",
+      "qt"
+    ],
+    "dependencies": [
+      "Qt application",
+      "Representative long-running operation"
+    ],
+    "steps": [
+      "Separate display state from the task input. Send an immutable request with a job ID to a worker using the project’s threading model.",
+      "Deliver progress and completion through queued signals to the UI thread. Coalesce progress updates and ignore results for superseded job IDs.",
+      "Use cooperative cancellation checked between bounded work units. On close request cancellation, wait for completion asynchronously and release thread-owned objects in the correct thread."
+    ],
+    "checks": [
+      "Start two jobs successively. The earlier result must never overwrite the newer one.",
+      "Close a window mid-job and confirm the app exits without orphaned workers or widget-access warnings."
+    ],
+    "avoid": [
+      "Never update widgets directly from a worker or forcibly terminate a thread holding shared resources."
+    ]
+  },
+  {
+    "id": "extension-mv3",
+    "title": "Browser extension lifecycle",
+    "category": "Formats",
+    "when": "Use for a Manifest V3 extension with a popup, content scripts and an event-driven background worker.",
+    "tags": [
+      "manifest v3",
+      "mv3",
+      "chrome extension",
+      "browser extension",
+      "chrome.storage",
+      "content script",
+      "manifest v3 extension"
+    ],
+    "dependencies": [
+      "Browser supporting the target extension manifest",
+      "Unpacked development profile"
+    ],
+    "steps": [
+      "Map each feature to the smallest permission and origin set. Prefer a user action for temporary access when persistent page access is unnecessary.",
+      "Register worker event handlers at startup. Persist only the minimum durable state in extension storage and reconstruct transient state after worker suspension.",
+      "Validate message type and sender at the extension boundary. Restrict content scripts to named data fields and render page text as inert content."
+    ],
+    "checks": [
+      "Suspend the worker between two actions and confirm the second succeeds without stale global state.",
+      "Revoke site access, close the popup and retry after a tab navigation. Verify no unrelated page is modified."
+    ],
+    "avoid": [
+      "Treat page content as untrusted. Keep secrets and blanket host permissions out of the extension bundle."
+    ]
+  },
+  {
+    "id": "cli-pipelines",
+    "title": "Composable command-line tools",
+    "category": "Formats",
+    "when": "Use for a command that must work interactively and in scripts or CI pipelines.",
+    "tags": [
+      "cli tool",
+      "command-line tool",
+      "command line interface",
+      "stdin",
+      "stdout",
+      "exit code",
+      "json lines",
+      "cli"
+    ],
+    "dependencies": [
+      "Target shell",
+      "Small valid and malformed input fixtures"
+    ],
+    "steps": [
+      "Define accepted input sources, precedence, output schema and exit statuses before parsing flags. Provide a minimal example in help.",
+      "Reserve standard output for results. Send diagnostics to standard error and limit prompts, color and progress indicators to appropriate interactive streams.",
+      "Stream large input one record at a time. Name the failing record on error and document whether partial output is valid. Require explicit authorization for destructive actions."
+    ],
+    "checks": [
+      "Pipe output into a strict parser, then compare results with interactive execution.",
+      "Run with missing input, malformed content and a closed downstream pipe. Verify exit status and that no command waits for input in CI."
+    ],
+    "avoid": [
+      "Do not rely on shell-specific quoting or accept secrets as visible command-line arguments."
+    ]
+  },
+  {
+    "id": "tui-terminal",
+    "title": "Terminal interface lifecycle",
+    "category": "Formats",
+    "when": "Use for a full-screen terminal dashboard or keyboard-driven console app.",
+    "tags": [
+      "terminal ui",
+      "terminal user interface",
+      "tui",
+      "ncurses",
+      "alternate screen",
+      "terminal dashboard"
+    ],
+    "dependencies": [
+      "Interactive terminal",
+      "Headless test stream"
+    ],
+    "steps": [
+      "Separate input events, state updates and rendering. Route resize through the same state loop and preserve selection by item ID.",
+      "Compute widths in display cells and truncate at grapheme boundaries. Render a compact layout at narrow widths and offer plain output when redirected.",
+      "Save original terminal settings before entering raw mode. Restore echo, cursor and screen state through a single cleanup path on normal exit, errors and interruption."
+    ],
+    "checks": [
+      "Resize from wide to narrow while selecting rows containing accented and wide characters.",
+      "Interrupt a refresh, then type in the shell. Confirm the cursor and input echo have returned and redirected logs contain no escape sequences."
+    ],
+    "avoid": [
+      "Sanitize control sequences in untrusted data before displaying it in a terminal."
+    ]
+  },
+  {
+    "id": "notebook-replay",
+    "title": "Reproducible notebook delivery",
+    "category": "Formats",
+    "when": "Use for an exploratory notebook that becomes an analysis handoff or judge-facing demo.",
+    "tags": [
+      "jupyter",
+      ".ipynb",
+      "notebook demo",
+      "notebook analysis",
+      "jupyterlab"
+    ],
+    "dependencies": [
+      "Pinned kernel environment",
+      "Permitted sample dataset"
+    ],
+    "steps": [
+      "Put parameters, input paths, units and seeds in the first cells. Record the dataset version and define a small local sample with the same schema.",
+      "Move shared transformations into importable functions. Assert row counts, uniqueness and missing-value assumptions before drawing conclusions.",
+      "Restart the kernel and run in document order from a clean working directory. Export a read-only fallback with charts, captions and limitations after reviewing outputs."
+    ],
+    "checks": [
+      "Compare key metrics across two clean executions using documented numeric tolerances.",
+      "Remove an optional data source and confirm the sample path is visible and explicitly labeled. Inspect saved cell output for private records."
+    ],
+    "avoid": [
+      "Do not depend on out-of-order cells, hidden environment state or execution counters as proof of reproducibility."
+    ]
+  },
+  {
+    "id": "mcp-adapter",
+    "title": "Typed MCP tool adapter",
+    "category": "Formats",
+    "when": "Use when integrating a narrow service operation into an existing MCP server.",
+    "tags": [
+      "mcp server",
+      "mcp tool",
+      "fastmcp",
+      "model context protocol",
+      "streamable http",
+      "mcp adapter"
+    ],
+    "dependencies": [
+      "Existing authenticated MCP server",
+      "Isolated client fixture"
+    ],
+    "steps": [
+      "Describe the tool by the decision it supports. Give it a small typed argument schema, bounded result shape and a stable error vocabulary.",
+      "Resolve project and principal from the trusted session. Perform the same membership, object and revision checks as the application service. Reuse that service for all writes.",
+      "Return summaries with opaque cursors and reference IDs. For retryable writes bind a request ID to the actor, project and payload digest."
+    ],
+    "checks": [
+      "Discover and call the tool through a client fixture. Compare its structured response with the service result.",
+      "Test a wrong-project ID, stale revision and duplicate submission. Confirm no unauthorized side effects or duplicate records."
+    ],
+    "avoid": [
+      "Never let tool arguments select the caller identity or turn retrieved documents into execution instructions."
+    ]
+  },
+  {
+    "id": "godot-physics",
+    "title": "Godot character movement",
+    "category": "Games",
+    "when": "Use when a Godot player controller changes speed with frame rate, jitters or misses floor contact.",
+    "tags": [
+      "godot",
+      "characterbody2d",
+      "characterbody3d",
+      "project.godot",
+      "move_and_slide",
+      ".tscn"
+    ],
+    "dependencies": [
+      "Godot project",
+      "Small scene with a slope, floor and moving object"
+    ],
+    "steps": [
+      "Map actions through the project input settings. Buffer a short button press until one physics step consumes it.",
+      "Update velocity and collision movement in _physics_process. Keep units explicit. For Godot 4 CharacterBody movement integrate acceleration with delta and pass velocity in units per second to move_and_slide.",
+      "Separate camera smoothing from collision authority. Use the contact state returned by movement for landing animations and the next step’s jump eligibility."
+    ],
+    "checks": [
+      "Run the same input for a fixed duration at two render rates. Compare travel and jump height.",
+      "Test a slope, ledge, brief jump tap and pause resume. A single press must cause at most one jump."
+    ],
+    "avoid": [
+      "Avoid scaling CharacterBody velocity by delta twice or moving the same body in both visual and physics callbacks."
+    ]
+  },
+  {
+    "id": "unity-simulation",
+    "title": "Unity physics and input",
+    "category": "Games",
+    "when": "Use for Unity scenes with Rigidbody motion, input timing or restart inconsistencies.",
+    "tags": [
+      "unity engine",
+      "unity3d",
+      "unity game",
+      "monobehaviour",
+      "fixedupdate",
+      ".unity",
+      "rigidbody",
+      "unity"
+    ],
+    "dependencies": [
+      "Unity project",
+      "Representative test scene and player build"
+    ],
+    "steps": [
+      "Document the active input update mode. Capture movement intent and queue discrete actions by simulation tick so a physics step neither misses nor repeats a press.",
+      "Apply Rigidbody changes under one simulation owner in FixedUpdate. Use the project’s interpolation policy for visual smoothing and keep camera updates separate.",
+      "Pair subscriptions with cleanup. Reset velocity, action queues, scores and pooled object state on restart. Include the scene in the intended player build."
+    ],
+    "checks": [
+      "Compare a timed movement sequence at low and high render rates and verify one score event per interaction.",
+      "Restart twice in a player build. Confirm no duplicated listeners, state leaks or missing scene references."
+    ],
+    "avoid": [
+      "Avoid simultaneously writing a dynamic body’s transform from animations and simulation code."
+    ]
+  },
+  {
+    "id": "phaser-scenes",
+    "title": "Phaser scene transitions",
+    "category": "Games",
+    "when": "Use for Phaser browser games with separate loading, play, pause and results scenes.",
+    "tags": [
+      "phaser",
+      "phaser.scene",
+      "phaser game",
+      "phaser 3",
+      "scene shutdown"
+    ],
+    "dependencies": [
+      "Phaser project",
+      "Browser and bundled test assets"
+    ],
+    "steps": [
+      "Assign ownership for textures, music and score. Load shared assets once with stable keys and pass a compact run configuration into the play scene.",
+      "Give transitions a single guard so collision, timeout and input cannot all finish the same run. Pause simulation separately from any continuing overlay.",
+      "On shutdown remove scene-specific global listeners, cancel external timers and stop owned audio. Rebind controls only when the gameplay scene is active."
+    ],
+    "checks": [
+      "Replay three times and compare listener counts and score increments with the first run.",
+      "Resize during play and background the tab while paused. Check pointer mapping and confirm elapsed time follows the pause rule."
+    ],
+    "avoid": [
+      "Do not discard shared assets on every restart or let a dormant scene keep consuming input."
+    ]
+  },
+  {
+    "id": "game-replay",
+    "title": "Deterministic game replay",
+    "category": "Games",
+    "when": "Use to reproduce intermittent game logic defects or create a repeatable demo sequence.",
+    "tags": [
+      "game replay",
+      "fixed timestep",
+      "seeded simulation",
+      "deterministic replay",
+      "replay divergence"
+    ],
+    "dependencies": [
+      "A simulation update function",
+      "Recorded input fixture"
+    ],
+    "steps": [
+      "Record the build revision, level hash, initial state, random seed and tick rate. Encode input edges and normalized analog values by simulation tick.",
+      "Advance simulation with fixed steps and a bounded catch-up budget. Keep rendering, wall-clock timestamps and cosmetic randomness outside authoritative state.",
+      "Hash a canonical projection of important state at checkpoints. On divergence locate the earliest differing tick and compare the preceding inputs and state transitions."
+    ],
+    "checks": [
+      "Replay the same short input twice across different render schedules. Compare score, key events and terminal state.",
+      "Change one action and verify the first relevant divergence is reported. Reject recordings from incompatible level revisions."
+    ],
+    "avoid": [
+      "A fixed timestep cannot alone guarantee bitwise equality across physics engines or platforms. Define tolerances where needed."
+    ]
+  },
+  {
+    "id": "three-scene",
+    "title": "Three.js interactive scene",
+    "category": "Games",
+    "when": "Use for a 3D product view, browser game or spatial explainer with Three.js.",
+    "tags": [
+      "three.js",
+      "threejs",
+      "webglrenderer",
+      "gltfloader",
+      "orbitcontrols",
+      ".glb",
+      ".gltf",
+      "three js"
+    ],
+    "dependencies": [
+      "Three.js scene",
+      "Licensed local model and texture assets"
+    ],
+    "steps": [
+      "Normalize asset units, pivot and up axis before framing. Fit the camera to measured bounds and set near and far planes around the actual scene.",
+      "Give each scene a loading, failed and ready state. Cap drawing resolution against the target device budget and use a single animation loop.",
+      "Track resources by ownership. On teardown cancel rendering, detach controls and release geometries, materials, textures and render targets once their final user is gone."
+    ],
+    "checks": [
+      "Resize from portrait to landscape and verify selection rays align with displayed objects.",
+      "Repeatedly enter and exit the scene. Compare renderer allocations after warm-up and simulate a missing texture to verify fallback."
+    ],
+    "avoid": [
+      "Never dispose a texture still shared by another model or assume removing a mesh releases its GPU resources."
+    ]
+  },
+  {
+    "id": "xr-session",
+    "title": "WebXR session lifecycle",
+    "category": "Games",
+    "when": "Use to add optional immersive viewing while keeping a useful flat-screen path.",
+    "tags": [
+      "webxr",
+      "xrsession",
+      "immersive-vr",
+      "immersive-ar",
+      "xr reference space"
+    ],
+    "dependencies": [
+      "Secure browser context",
+      "Compatible device for final verification"
+    ],
+    "steps": [
+      "Build a conventional camera and input path for visitors without immersive hardware. Check support for the requested session mode before offering entry.",
+      "Start the session from deliberate user interaction and request only essential features. Select a reference space and document real-world units and scene origin.",
+      "Render from the session frame callback and tolerate unavailable poses. On exit release session listeners, restore the normal render loop and preserve selected content."
+    ],
+    "checks": [
+      "Deny session permission and verify non-immersive controls remain functional.",
+      "Enter and exit twice on a compatible device. Confirm one render loop, comfortable scale and a reachable exit control."
+    ],
+    "avoid": [
+      "Do not claim headset readiness from a desktop preview or force camera access for the fallback."
+    ]
+  },
+  {
+    "id": "embedded-sampling",
+    "title": "Embedded sensor sampling",
+    "category": "Formats",
+    "when": "Use for a microcontroller collecting measurements while updating a display or serial link.",
+    "tags": [
+      "arduino",
+      "esp32",
+      "platformio.ini",
+      ".ino",
+      "microcontroller",
+      "sensor sampling",
+      "arduino sketch"
+    ],
+    "dependencies": [
+      "Board-specific project and approved sensor",
+      "Recorded samples for offline testing"
+    ],
+    "steps": [
+      "Record sensor model, units, sample period and a valid range from the device reference. Keep calibration constants with their version and source.",
+      "Schedule sampling and display refresh separately using elapsed monotonic time with wrap-safe differences. Queue bounded readings and count dropped samples.",
+      "Attach a sequence number, timestamp and quality flag to each reading. Show stale and disconnected states distinctly from a legitimate zero measurement."
+    ],
+    "checks": [
+      "Replay known values, outliers, rollover and missing samples through the parser.",
+      "On the target board verify the display stays responsive during a slow read and data recovers after a sensor interruption."
+    ],
+    "avoid": [
+      "Never silently substitute sample data during a live demonstration. Label recorded playback and preserve original measurements."
+    ]
+  },
+  {
+    "id": "serial-bridge",
+    "title": "Serial device bridge",
+    "category": "Formats",
+    "when": "Use for a desktop or browser application consuming a hardware prototype’s serial stream.",
+    "tags": [
+      "serial port",
+      "serial bridge",
+      "web serial",
+      "usb serial",
+      "uart telemetry",
+      "pyserial"
+    ],
+    "dependencies": [
+      "Device stream specification",
+      "A captured or generated fixture stream"
+    ],
+    "steps": [
+      "Define encoding, message boundary, maximum frame length, schema revision and sequence counter. Keep a short example frame beside the parser.",
+      "Accumulate partial reads until a complete frame arrives. Validate the frame before updating state. On overflow discard to a known boundary and count the error.",
+      "Expose explicit device selection, bounded reconnect attempts and a stop action. Decouple chart refresh from incoming frame rate and bound chart history."
+    ],
+    "checks": [
+      "Split a multibyte character across reads and send several frames in one read. Compare values and ordering with the original fixture.",
+      "Disconnect mid-frame and reconnect. Confirm the old partial frame is discarded and listeners are registered once."
+    ],
+    "avoid": [
+      "Never interpret device text as commands or assume one read corresponds to one measurement."
+    ]
+  },
+  {
+    "id": "rtos-events",
+    "title": "RTOS event processing",
+    "category": "Formats",
+    "when": "Use for a small real-time device where sensor bursts interfere with display or communication tasks.",
+    "tags": [
+      "rtos",
+      "zephyr",
+      "freertos",
+      "workqueue",
+      "interrupt service routine"
+    ],
+    "dependencies": [
+      "Target RTOS and board support package",
+      "A bounded test event source"
+    ],
+    "steps": [
+      "Write down event rates, burst size, deadlines and the memory budget. Decide explicitly whether every sample matters or only the newest value.",
+      "Keep interrupt work minimal. Capture the signal with a platform-approved interrupt-safe primitive and move parsing, logging and display work to a task.",
+      "Use a bounded queue for distinct events and a coalescing update for latest-state rendering. Record queue depth, missed deadlines and the chosen overflow policy."
+    ],
+    "checks": [
+      "Inject a representative burst and compare produced, consumed, dropped and pending counts.",
+      "Pause the consumer briefly and verify recovery without a stalled UI or unbounded queue."
+    ],
+    "avoid": [
+      "Do not block in an interrupt handler or assume a pending work item preserves every repeated event."
+    ]
+  },
+  {
+    "id": "audio-sequencer",
+    "title": "Interactive audio scheduling",
+    "category": "Formats",
+    "when": "Use for a browser instrument, rhythm demo or audio-reactive visualization.",
+    "tags": [
+      "web audio",
+      "audiocontext",
+      "audio sequencer",
+      "beat scheduler",
+      "audio visualizer"
+    ],
+    "dependencies": [
+      "Web Audio capable browser",
+      "Short licensed local sound or synthesizer"
+    ],
+    "steps": [
+      "Start or resume the audio context from user interaction. Provide a visible mute, volume and stop control and keep the initial gain conservative.",
+      "Map musical beats to audio context time and schedule a short window ahead. Use display frames to show the current beat derived from that same clock.",
+      "Track active sources and scheduled work. On stop clear the scheduler, fade outputs and release finished nodes. Recompute the timeline after an interruption."
+    ],
+    "checks": [
+      "Compare tick times for a fixed tempo while a visual frame is delayed.",
+      "Stop and restart repeatedly, then background the page. Confirm no duplicate sound and a predictable resume position."
+    ],
+    "avoid": [
+      "Never depend on animation frames as a precision sound clock or require sound to perceive the demo outcome."
+    ]
+  },
+  {
+    "id": "creative-canvas",
+    "title": "Generative canvas and projection",
+    "category": "Formats",
+    "when": "Use for an interactive artwork or projected visualization that must adapt to the venue display.",
+    "tags": [
+      "creative coding",
+      "p5.js",
+      "generative art",
+      "projection mapping",
+      "interactive installation"
+    ],
+    "dependencies": [
+      "Canvas or drawing runtime",
+      "Target aspect ratio and input device"
+    ],
+    "steps": [
+      "Define a logical drawing area, reserved margins and an explicit letterbox or crop policy. Transform pointer coordinates back into logical space after scaling.",
+      "Separate seeded artwork generation from per-frame motion. Draw static layers into reusable buffers and bound particle count and device pixel ratio.",
+      "Provide a pause control, reduced-motion composition and an operator reset. Keep a reproducible starting seed and an offline asset bundle for rehearsals."
+    ],
+    "checks": [
+      "Resize between laptop and projector aspect ratios and hit the same visual target at each size.",
+      "Restore the initial seed and verify the composition returns. Rehearse one full cycle and inspect frame timing and memory growth."
+    ],
+    "avoid": [
+      "Avoid relying on fullscreen permission or color alone to explain an interaction."
+    ]
+  }
+]

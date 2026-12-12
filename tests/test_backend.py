@@ -804,6 +804,14 @@ def test_official_mcp_client_and_sse_reconnect(http_server):
                         "memory_create_retrospective",
                         "skill_guidance",
                         "setup_verify",
+                        "skill_search",
+                        "skill_load",
+                        "task_resume",
+                        "list_contracts",
+                        "get_contract",
+                        "publish_contract",
+                        "record_handoff",
+                        "task_handoffs",
                         "graph_query",
                         "whoami",
                         "list_agents",
@@ -961,6 +969,10 @@ def test_independent_human_review_of_worker_handoff(team, author, reviewer):
     client.post("/api/login", json={"token": users[reviewer]["human"]}).raise_for_status()
     approved = client.post(path, params=params, json=decision).raise_for_status().json()
     assert approved["disposition"] == "approved" and approved["decision"]["actor"] == reviewer
+    packet = tool(client, token, "task_resume", {"task_id": task["id"]})["structuredContent"]
+    current = packet["recent_reviews"][0]
+    assert not current["stale"] and current["revision"] == sha
+    assert "material" not in current and "decision" not in current
 
 
 def test_recorded_author_cannot_review_after_task_reassignment(team):

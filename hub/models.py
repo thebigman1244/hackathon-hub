@@ -81,12 +81,44 @@ class ProjectUpdate(Payload):
         return value.rstrip("/").removesuffix(".git")
 
 
-class TaskFields(Payload):
+class WorkPlan(Payload):
+    paths: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    ] = Field(default_factory=list, max_length=30)
+    interface_version: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    kind: Literal["feature", "infrastructure", "fix", "polish", "demo", "planning"] = "feature"
+    review_required: bool = False
+    dependencies: list[Identifier] = Field(default_factory=list, max_length=50)
+
+    @field_validator("paths")
+    @classmethod
+    def relative_paths(cls, paths):
+        result = []
+        for value in paths:
+            path = value.removesuffix("/")
+            if (
+                not path.isprintable()
+                or any(c in path for c in "\\:*?")
+                or any(part in ("", ".", "..", ".git") for part in path.casefold().split("/"))
+            ):
+                raise ValueError("Use literal repo-relative files or folders without wildcards")
+            if path not in result:
+                result.append(path)
+        return result
+
+    @field_validator("dependencies")
+    @classmethod
+    def unique_dependencies(cls, ids):
+        if len(set(ids)) != len(ids):
+            raise ValueError("List each dependency once")
+        return ids
+
+
+class TaskFields(WorkPlan):
     objective: Text = ""
     owner: Identifier | None = None
     priority: Priority = "normal"
     scope: Text = ""
-    dependencies: list[Identifier] = Field(default_factory=list, max_length=50)
     acceptance_criteria: Text = ""
     status: TaskStatus = "backlog"
     blocker: Text = ""
@@ -102,6 +134,8 @@ class TaskCreate(TaskFields):
 
 
 class TaskUpdate(TaskFields):
+    reassign_reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    reassign_snapshot: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
     title: Short = "Untitled"
     revision: Revision | None = None
 

@@ -15,6 +15,9 @@ import { Files } from "./Files";
 import { Reviews } from "./Reviews";
 import { Memory } from "./Memory";
 import { Setup, SetupOffer } from "./Setup";
+import { Capacity } from "./Capacity";
+import { Contracts } from "./Contracts";
+import { Event as EventPlan } from "./Event";
 import { Metrics } from "./Metrics";
 
 type Stream = "connecting" | "live" | "reconnecting";
@@ -347,6 +350,9 @@ export function App() {
               </section>
             </div>
           </>}
+          {view === "event" && <EventPlan key={scope} state={state}/>}
+          {view === "contracts" && <Contracts key={scope} state={state}/>}
+          {view === "capacity" && <Capacity key={scope} state={state}/>}
           {view === "tasks" && <WorkQueue key={scope} state={state} open={openTask} create={createTask}/>}
           {view === "distribution" && <Distribution key={scope} state={state} mutate={mutate} online={online}/>}
           {view === "messages" && <Messages key={scope} state={state} compose={compose} mutate={mutate}/>}
@@ -371,7 +377,7 @@ export function App() {
     {overlay?.kind === "message" && <MessageComposer draft={overlay.draft} state={state} mutate={mutate} close={close}/>}
     {overlay?.kind === "agent" && <AgentEditor agent={overlay.agent} mutate={mutate} close={close}/>}
     {overlay?.kind === "control" && <ControlDialog value={overlay.control} mutate={mutate} close={close}/>}
-    {overlay?.kind === "project" && <ProjectEditor variant={overlay.variant} state={state} mutate={mutate} close={close} onProject={select}/>}
+    {overlay?.kind === "project" && <ProjectEditor variant={overlay.variant} state={state} mutate={mutate} close={close} onProject={id => { select(id); location.hash = "memory"; }}/>}
     {overlay?.kind === "credential" && <CredentialDialog agents={team} projectName={state.project.name} extension={overlay.extension} issue={mutate} onClose={close}/>}
   </div>;
 }

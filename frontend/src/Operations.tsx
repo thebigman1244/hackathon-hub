@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, person, type Snapshot, type Task, url } from "./api";
 import { Stamp } from "./common";
 import { hasRunnerConnection, McpStatus, useAgentClock } from "./AgentStatus";
+import { Library } from "./Library";
 import { Skills } from "./Skills";
 import { Venice } from "./Venice";
 
@@ -93,6 +94,7 @@ export function Tools({ state }: { state: Snapshot }) {
   const provider = useReading<Provider>(project, veniceAccess(state) ? "/api/venice" : null, undefined, state.actor.id);
   const venice = provider.value;
   return <div className="stack">
+    <Library key={state.project.id+state.actor.id} state={state}/>
     <section className="panel">
       <div className="panel-header"><h2>Provider and storage reports</h2><a href="#settings">Account settings</a></div>
       <dl className="evidence-facts tool-report">

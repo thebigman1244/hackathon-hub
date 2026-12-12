@@ -10,10 +10,30 @@ from .membership import member
 from .models import Identifier, Payload
 from .store import Actor, HubError, emit, entities, entity, now, save
 
-Tool = Literal["Ponytail", "ECC", "RTK", "Graphify", "Caveman"]
+Tool = Literal["Ponytail", "ECC", "RTK", "Graphify", "Caveman", "Superpowers", "agent-skills"]
 Topic = Literal["plan", "search", "review", "workflow", "standards", "inventory", "status"]
 Direction = Literal["both", "impact", "dependencies"]
 REGISTRY = {
+    "Superpowers": (
+        "obra/superpowers",
+        "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "optional reference",
+        "Codex and Claude Code",
+        "Native skill discovery",
+        "If already installed, verify the pinned version and observe a debugging or review skill in a fresh session.",
+        "Avoid duplicate planning hooks, auto-dispatch and competing review loops.",
+        "Disable the plugin using the original client or remove only the link you added.",
+    ),
+    "agent-skills": (
+        "vercel-labs/agent-skills",
+        "18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "optional reference",
+        "Codex and Claude Code",
+        "Relevant framework and native skill discovery",
+        "Check the selected framework skill against the pinned source and verify discovery locally.",
+        "Avoid duplicate framework guidance or installing an entire collection.",
+        "Remove only the matching locally installed skill with its original installer.",
+    ),
     "Ponytail": (
         "DietrichGebert/ponytail",
         "14f133a35df6c6e629faaec19135c0aa79d05665",

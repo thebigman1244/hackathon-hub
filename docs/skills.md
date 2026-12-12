@@ -43,3 +43,15 @@ Review [RTK 0.49.0](https://github.com/rtk-ai/rtk/tree/771733e79b5c1b654554a9344
 ## Deferred verification
 
 Confirm hook activation and uninstall in fresh sessions, verify owner-only reports and Caveman opt-in, exercise two disjoint project graphs, edit a dirty source between queries and check rejection, inspect MCP path references against Git, compare command exits, stderr and raw bytes with and without RTK. No installations, inference, browser checks or benchmarks were performed for this integration.
+
+## Task library
+
+Open **Tools**, select a task or enter a query, then inspect one result. The server caches the bundled JSON records locally. It ranks explicit names and tags, task title, declared paths, scope, objective and acceptance criteria. Task-only searches can return no match. No guide body, model request or native installation is needed to rank matches.
+
+The initial 172 guides span 13 categories. Add a unique lowercase, hyphenated ID and the existing fields to a JSON array under `hub/catalog/`. Include prerequisites, concrete steps, checks, failure modes and routing terms. Test positive and ambiguous matches and rebuild the wheel. The number of guides is independent of page and task packet limits. Update the guide version when the export format changes.
+
+Use `task_resume(task_id)` first. Read the full task before editing. For broader discovery use `skill_search(query="OAuth", task_id=...)`. Load a relevant result via `skill_load(skill_id=..., revision=...)`. A changed digest requires renewed inspection. A digest identifies bytes, not trust. The task resume digest applies only to the compact packet. Check the actual checkout, cursor and full evidence separately.
+
+Download a single ZIP for optional native use. Inspect its SKILL.md, compare SHA-256, check for conflicts and extract only the chosen folder under the project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Do not overwrite an existing folder. Confirm discovery in a new session. Delete only your own addition to undo. Never install the entire offline archive. For Venice select only authorized guidance within the owner's budget. No automatic discovery or forwarding is assumed.
+
+[Research and integration decisions](sentinel.md) include source revisions, alternatives and measurement limits.

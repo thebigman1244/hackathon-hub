@@ -2,13 +2,14 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, field_validator
 
+from .capacity import unavailable
 from .coordination import create_task, project_scope, summarize_agents
 from .membership import JAYUS
-from .models import Identifier, Payload, Short, TaskCreate
+from .models import Identifier, Payload, Short, TaskCreate, WorkPlan
 from .store import Actor, HubError, Store, entity, redact, save
 
 Brief = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8000)]
@@ -17,7 +18,11 @@ Scope = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)
 Criteria = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 
 
+Strategy = Literal["features", "layers", "hybrid"]
+
+
 class DistributionPreview(Payload):
+    strategy: Strategy = "layers"
     brief: Brief
     agent_ids: list[Identifier] = Field(min_length=1, max_length=12)
 
@@ -29,7 +34,11 @@ class DistributionPreview(Payload):
         return agent_ids
 
 
-class DistributionTask(Payload):
+class DistributionTask(WorkPlan):
+    after: list[Annotated[int, Field(strict=True, ge=0, le=23)]] = Field(
+        default_factory=list, max_length=23
+    )
+    branch: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     owner: Identifier
     title: Short
     objective: Objective
@@ -38,15 +47,21 @@ class DistributionTask(Payload):
 
 
 class DistributionSubmit(Payload):
+    strategy: Strategy = "layers"
     brief: Brief
-    tasks: list[DistributionTask] = Field(min_length=1, max_length=12)
+    tasks: list[DistributionTask] = Field(min_length=1, max_length=24)
     request_id: Identifier
 
     @field_validator("tasks")
     @classmethod
-    def unique_owners(cls, tasks: list[DistributionTask]) -> list[DistributionTask]:
-        if len(tasks) != len({task.owner for task in tasks}):
-            raise ValueError("Assign each participant one task per distribution")
+    def validate_drafts(cls, tasks: list[DistributionTask]) -> list[DistributionTask]:
+        if len(tasks) != len({(task.owner, task.title, task.objective) for task in tasks}):
+            raise ValueError("Remove duplicate assignments")
+        for task in tasks:
+            if len(task.after) != len(set(task.after)) or any(i >= len(tasks) for i in task.after):
+                raise ValueError("Choose distinct drafts in this distribution")
+            if len(task.after) + len(task.dependencies) > 50:
+                raise ValueError("Choose at most 50 dependencies per task")
         return tasks
 
 
@@ -231,6 +246,7 @@ def build_plan(brief: str, agents: list[dict]) -> dict:
         tasks.append(
             {
                 "owner": owner,
+                "kind": "planning" if owner == ORCHESTRATOR else "feature",
                 "title": shorten(f"{subject} ({labels})", 180),
                 "objective": shorten("\n".join(work), 4000),
                 "scope": scope,
@@ -257,13 +273,119 @@ def build_plan(brief: str, agents: list[dict]) -> dict:
     return {"tasks": tasks, "method": "role_rules", "notes": notes}
 
 
+FOUNDATION = words(
+    r"shared (?:api|schema|contract|layout|tokens|ui)|design tokens|project scaffold|starter project|infrastructure|deploy(?:ed)? skeleton|api contract"
+)
+FINAL = words(
+    r"end[ -]to[ -]end (?:test|check|verification)|final integration|final deployment|release candidate|deploy (?:the )?finished"
+)
+CONSUMES = words(r"requires|depends on|after|using (?:the )?shared")
+DEPENDENT = re.compile(r"^\s*(?:then|after that|once that works)\b", re.I)
+PLANNING = words(r"plan|agree|define the scope|assign|coordinate|delegate|sequence")
+
+
+def feature_plan(brief, agents, strategy):
+    """Propose one testable outcome per line. Shared setup gates only explicit dependents."""
+    available = [a for a in agents if not a["paused"]]
+    workers = [a for a in available if a["id"] != ORCHESTRATOR]
+    planner = next((a for a in available if a["id"] == ORCHESTRATOR), None)
+    if not available:
+        raise HubError(409, "No available participant selected")
+    sections = [line.strip(" -•\t") for line in brief.splitlines() if line.strip(" -•\t")]
+    if len(sections) == 1:
+        sections = brief_sections(brief)
+    if not sections or len(sections) > 24 or any(len(item) > 4000 for item in sections):
+        raise HubError(
+            422, "Use one deliverable per line, up to 24 per brief and 4,000 characters per line"
+        )
+    tasks = []
+    loads = {a["id"]: 0 for a in available}
+    notes = [
+        "Confirm the suggested dependencies, editing paths and owner availability. Parallel work can use an agreed interface fixture."
+    ]
+    for i, text in enumerate(sections):
+        planning = bool(PLANNING.search(text) and not IMPLEMENT.search(text))
+        foundation = bool(strategy == "hybrid" and FOUNDATION.search(text) and not CONSUMES.search(text))
+        kind = "planning" if planning else "infrastructure" if foundation else "feature"
+        matches = [r for r in ROLES if r.briefs.search(text)]
+
+        def rank(a):
+            limited, busy, backlog = capacity(a)
+            fit = sum(bool(r.team.search(a["role"])) for r in matches)
+            return limited, busy, backlog + loads[a["id"]], -fit
+
+        if planning and planner:
+            owner = planner
+        elif workers:
+            owner = min(workers, key=rank)
+        else:
+            raise HubError(422, "Select an implementation worker for the engineering tasks")
+        loads[owner["id"]] += 1
+        if any(capacity(owner)):
+            notes.append(f"Confirm {owner['name']} can take draft {i + 1} alongside existing work.")
+        scope = (
+            "Coordinate scope, fixtures and the decision needed by affected workers."
+            if planning
+            else (
+                "Own the shared foundation. Publish a versioned contract and fixtures for dependent branches."
+                if foundation
+                else "Own one end-to-end outcome across the necessary layers. Reuse agreed interfaces, avoid unrelated files and show the result."
+            )
+        )
+        criteria = (
+            "Record the decision and notify affected owners."
+            if planning
+            else "Show the user-visible result or contract fixture, exercise a failure case and attach checks to the exact commit for independent review."
+        )
+        tasks.append(
+            dict(
+                owner=owner["id"],
+                title=shorten(text, 180),
+                objective=text,
+                scope=scope,
+                acceptance_criteria=criteria,
+                kind=kind,
+                review_required=not planning,
+                after=[],
+            )
+        )
+    for i, task in enumerate(tasks):
+        text = task["objective"]
+        if i and DEPENDENT.search(text):
+            task["after"] = [i - 1]
+        elif FINAL.search(text):
+            task["after"] = [
+                j
+                for j, t in enumerate(tasks)
+                if j != i
+                and not FINAL.search(t["objective"])
+                and (j < i or not DEPENDENT.search(t["objective"]))
+            ]
+        elif strategy == "hybrid" and task["kind"] == "feature" and CONSUMES.search(text):
+            task["after"] = [j for j, t in enumerate(tasks[:i]) if t["kind"] == "infrastructure"]
+    return {"tasks": tasks, "method": "feature_rules", "notes": notes}
+
+
 def preview(store: Store, actor: Actor, project_id: str, data: DistributionPreview) -> dict:
     with store.read() as db:
         pid = project_scope(db, actor, project_id)
         team = {agent["id"]: agent for agent in summarize_agents(db, pid)}
         if set(data.agent_ids) - team.keys():
             raise HubError(422, "Select participants from this project")
-    return build_plan(data.brief, [team[agent_id] for agent_id in data.agent_ids])
+        eligible = [team[aid] for aid in data.agent_ids if not team[aid]["unavailable"]]
+    if not eligible:
+        raise HubError(
+            409, "Selected participants are unavailable. Record a checkpoint and select another owner"
+        )
+    brief = redact(data.brief)
+    plan = (
+        build_plan(brief, eligible)
+        if data.strategy == "layers"
+        else feature_plan(brief, eligible, data.strategy)
+    )
+    if len(eligible) < len(data.agent_ids):
+        plan["notes"].append("Unavailable participants were excluded.")
+    return plan
 
 
 def submit(store: Store, actor: Actor, project_id: str, data: DistributionSubmit) -> dict:
@@ -277,20 +399,57 @@ def submit(store: Store, actor: Actor, project_id: str, data: DistributionSubmit
         ).fetchone()
         if prior:
             receipt = json.loads(prior[0])
+            # Upgrade-safe replay for pre-strategy clients only when all new options are defaults.
+            old_keys = {"owner", "title", "objective", "scope", "acceptance_criteria"}
+            if (
+                fingerprint != receipt["fingerprint"]
+                and data.strategy == "layers"
+                and all(
+                    not (draft.model_dump(exclude_defaults=True).keys() - old_keys)
+                    for draft in data.tasks
+                )
+            ):
+                legacy = data.model_dump_json(
+                    include={"brief": True, "request_id": True, "tasks": {"__all__": old_keys}}
+                )
+                fingerprint = hashlib.sha256(legacy.encode()).hexdigest()
             if fingerprint != receipt["fingerprint"]:
                 raise HubError(409, "This distribution request was already used with different work")
             return {"tasks": [entity(db, pid, "task", item) for item in receipt["task_ids"]]}
 
-        tasks = []
-        for draft in data.tasks:
-            work = draft.model_dump()
-            work["scope"] = f"{draft.scope}\n\nOriginal brief\n{data.brief}".strip()
-            task = create_task(db, actor, pid, TaskCreate(**work, status="ready"))
-            tasks.append(task)
+        # Resolve local draft indexes under the same transaction as the persisted claims.
+        # Topological creation lets each dependency pass the ordinary project-scoped checks.
+        created = {}
+        while len(created) < len(data.tasks):
+            progress = False
+            for i, draft in enumerate(data.tasks):
+                if i in created or any(j not in created for j in draft.after):
+                    continue
+                agent = entity(db, pid, "agent", draft.owner)
+                if agent["paused"] or unavailable(db, pid, draft.owner):
+                    raise HubError(
+                        409,
+                        "An owner is paused or unavailable. Refresh the plan and choose another owner",
+                    )
+                work = draft.model_dump(exclude={"after"})
+                work["dependencies"] = [*draft.dependencies, *(created[j]["id"] for j in draft.after)]
+                if data.strategy == "layers":
+                    work["scope"] = f"{draft.scope}\n\nOriginal brief\n{data.brief}".strip()
+                created[i] = create_task(db, actor, pid, TaskCreate(**work, status="ready"))
+                progress = True
+            if not progress:
+                raise HubError(409, "Resolve the dependency cycle before queueing these drafts")
+        tasks = [created[i] for i in range(len(data.tasks))]
         save(
             db,
             pid,
             "distribution",
-            {"id": request_key, "fingerprint": fingerprint, "task_ids": [task["id"] for task in tasks]},
+            {
+                "id": request_key,
+                "fingerprint": fingerprint,
+                "task_ids": [task["id"] for task in tasks],
+                "strategy": data.strategy,
+                "brief": data.brief,
+            },
         )
     return {"tasks": tasks}
